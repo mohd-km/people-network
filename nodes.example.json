@@ -1,0 +1,3 @@
+[
+  { "id": "cloud", "url": "https://worker.example.com", "tokenEnv": "WORKER_TOKEN", "minFreeBytes": 536870912, "concurrency": 1 }
+]

@@ -1,0 +1,17 @@
+{
+  "name": "people-network",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build --config frontend/vite.config.js",
+    "demo": "node server/index.js --demo",
+    "start": "node server/index.js",
+    "test": "node --test",
+    "setup": "node server/setup.js",
+    "worker": "node server/worker.js"
+  },
+  "devDependencies": {
+    "vite": "^6.4.1"
+  }
+}

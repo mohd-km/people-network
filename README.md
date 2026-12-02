@@ -1,0 +1,67 @@
+# Personal Network and People Graph
+
+> This is a personal network tracker I built and have been using alongside my daily AI workflows to keep conversations, circles, and warm paths organized. I decided to clean it up and open source a standalone version now so other people can self-host it.
+
+A small, standalone space for relationships and opportunities. Import contacts, find a warm path, prepare for conversations and keep track of what matters.
+
+## Get started
+
+```bash
+npm install
+npm run build
+npm run demo
+```
+
+Open the local address printed in the terminal. Demo mode uses fictional data. Run `npm start` for your own data. The app listens on loopback and stores its data in `data/`.
+
+Use the three tabs to manage communication, opportunities and people. Import a CSV with a `name` column and optional `role` and `note` columns. Edit a person to enter the IDs of their connections. The warm-path tool finds the shortest recorded path. Meeting notes are summarized using local rules unless you configure a provider or worker.
+
+## Providers and failover
+
+Run `npm run setup` or copy `.env.example` to `.env`. Set `PROVIDER_ORDER`, for example `claude,codex,gemini,openai,ollama`. The app tries each in order and moves on after an error. Rate-limited providers cool down before they are tried again. Cooldowns reset when the server restarts. Sign in to any CLI you choose to use. `gemini` means the CLI; use `gemini-api` for its API. Set the corresponding API keys in `.env`, or set `OLLAMA_MODEL` and `OLLAMA_URL` for Ollama. With no provider or node configured, local rules need no key.
+
+Notes are sent to the selected provider or remote worker. Only use services you trust with those notes. Keep `.env`, `data/` and node configuration private.
+
+## Cloud worker
+
+Copy `nodes.example.json` to `nodes.json` on the app machine and set `NODES_CONFIG=nodes.json` in `.env`. Give each node an HTTPS URL, a token environment-variable name, minimum free bytes and a concurrency limit. Set that token variable in the app environment or `.env`.
+
+On the worker machine, install the project, configure `PROVIDER_ORDER` and the matching `WORKER_TOKEN`, then run `npm run worker`. `WORKER_HOST`, `WORKER_PORT` and `WORKER_CONCURRENCY` control its listener and capacity. The app checks `/health` for memory and available slots before sending a job to `/run`. Both endpoints require the bearer token. Use a private network or an HTTPS reverse proxy. The worker defaults to loopback and does not provide TLS itself. A dispatched job is not retried on another node if its result is uncertain.
+
+## Test
+
+```bash
+node --test
+```
+
+MIT license.
+
+## Interactive prototype, screenshots & visual flow
+
+Try the live browser prototype (zero setup, runs in your browser): [people.mohammed-km.in](https://people.mohammed-km.in)
+
+![Desktop preview](docs/screenshot-desktop.png)
+
+```mermaid
+flowchart LR
+  A[Contacts CSV & Meeting Notes] --> B[Personal Network & People Graph]
+  B --> C[Warm-Path Graph & Follow-up Prep]
+  C --> D[Opportunities & Circles Tracker]
+```
+
+## Part of the Digital Brain Architecture
+
+Start with the full system map: **[Digital Brain Architecture (brain.mohammed-km.in)](https://brain.mohammed-km.in)**
+
+Think of the Digital Brain as the **DNA of your information**: a portable Markdown folder of memory, rules, and project context synced across your local PC and optional cloud servers, orchestrated by your coding agents (Claude Code, Codex, Gemini, Antigravity). Every repository below installs standalone on your PC in two minutes, and connects cleanly around a shared Digital Brain folder:
+
+| Component | What it does in the system | Interactive Prototype | Open-Source Repo |
+|---|---|---|---|
+| **Digital Brain Architecture** | Core portable Markdown memory, routing, and dual-platform architecture | [brain.mohammed-km.in](https://brain.mohammed-km.in) | System architecture |
+| **Multi-Node Agent Engine** | Routes work across local CLIs, API failover, and PC + cloud compute nodes | [engine.mohammed-km.in](https://engine.mohammed-km.in) | [mohd-km/agent-engine](https://github.com/mohd-km/agent-engine) |
+| **Personal Agent Memory Hub** | Daily one-page hub for tasks, 5-type inline approvals, and multi-agent job tracking | [hub.mohammed-km.in](https://hub.mohammed-km.in) | [mohd-km/memory-hub](https://github.com/mohd-km/memory-hub) |
+| **Deep Research Report Desk** | Report-first research workspace with inline SVG charts to ingest new ideas into your brain | [desk.mohammed-km.in](https://desk.mohammed-km.in) | [mohd-km/research-desk](https://github.com/mohd-km/research-desk) |
+| **Software Build Pipeline** | Staged Idea -> Spec -> Approve -> Build -> Verify cockpit for software projects | [builds.mohammed-km.in](https://builds.mohammed-km.in) | [mohd-km/build-pipeline](https://github.com/mohd-km/build-pipeline) |
+| **Personal Network and People Graph** **(this repo)** | Human-first personal CRM for circles, warm intro paths, meeting prep, and opportunities | [people.mohammed-km.in](https://people.mohammed-km.in) | [mohd-km/people-network](https://github.com/mohd-km/people-network) |
+| **Telegram Agent Control Desk** | Mobile chat front door with allowlist auth, inline Approve/Decline buttons, and briefings | [telegram.mohammed-km.in](https://telegram.mohammed-km.in) | [mohd-km/telegram-agent](https://github.com/mohd-km/telegram-agent) |
+| **AI Voice Desk Bridge** | Real-time phone front door with strict Owner vs. Guest lanes and mid-call tool calling | [voice.mohammed-km.in](https://voice.mohammed-km.in) | [mohd-km/voice-agent-bridge](https://github.com/mohd-km/voice-agent-bridge) |

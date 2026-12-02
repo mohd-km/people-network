@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp, writeFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createWorker } from '../server/worker.js';
+import { dispatchRemote } from '../server/remote.js';
+test('remote worker checks authentication, capacity and executes a job', async t => {
+  let release; const wait = new Promise(r => { release = r; }); let started; const startedPromise = new Promise(r => { started = r; });
+  const worker = createWorker({ token:'secret', execute:async prompt => { started(); await wait; return 'result: '+prompt; } });
+  await new Promise(r => worker.listen(0, '127.0.0.1', r)); t.after(() => worker.close());
+  const url = `http://127.0.0.1:${worker.address().port}`;
+  assert.equal((await fetch(url+'/health')).status, 401);
+  const dir = await mkdtemp(join(tmpdir(),'network-test-')); t.after(() => rm(dir,{recursive:true,force:true}));
+  const file=join(dir,'nodes.json'); await writeFile(file,JSON.stringify([{id:'test',url,tokenEnv:'TOKEN',concurrency:1}]));
+  const job=dispatchRemote('hello',file,{TOKEN:'secret'}); await startedPromise;
+  assert.equal(await dispatchRemote('other',file,{TOKEN:'secret'}),null);
+  release(); assert.deepEqual(await job,{provider:'node:test',result:'result: hello'});
+  assert.equal(await dispatchRemote('no',file,{TOKEN:'wrong'}),null);
+});
