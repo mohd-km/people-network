@@ -1,8 +1,10 @@
 # Personal Network and People Graph
 
-> **Open-source edition:** This is a standalone open-source version adapted from the private system I run daily. My personal setup is more complex and wired into private accounts and custom automations, so I stripped out the private layers and packaged the core functionality here so anyone can run it on their own machine.
+A space to keep track of conversations, circles and opportunities, and find a path to a warm introduction.
 
-A small, standalone space for relationships and opportunities. Import contacts, find a warm path, prepare for conversations and keep track of what matters.
+The standalone edition grew out of the relationship workspace in the [Digital Brain project](https://brain.mohammed-km.in).
+
+[Try the demo](https://people.mohammed-km.in) · [Mohammed KM Projects](https://www.mohammed-km.in/projects)
 
 ## Get started
 
