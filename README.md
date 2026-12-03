@@ -1,6 +1,6 @@
 # Personal Network and People Graph
 
-> This is a personal network tracker I built and have been using alongside my daily AI workflows to keep conversations, circles, and warm paths organized. I decided to clean it up and open source a standalone version now so other people can self-host it.
+> **Open-source edition:** This is a standalone open-source version adapted from the private system I run daily. My personal setup is more complex and wired into private accounts and custom automations, so I stripped out the private layers and packaged the core functionality here so anyone can run it on their own machine.
 
 A small, standalone space for relationships and opportunities. Import contacts, find a warm path, prepare for conversations and keep track of what matters.
 
