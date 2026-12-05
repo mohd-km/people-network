@@ -16,7 +16,9 @@ npm run demo
 
 Open the local address printed in the terminal. Demo mode uses fictional data. Run `npm start` for your own data. The app listens on loopback and stores its data in `data/`.
 
-Use the three tabs to manage communication, opportunities and people. Import a CSV with a `name` column and optional `role` and `note` columns. Edit a person to enter the IDs of their connections. The warm-path tool finds the shortest recorded path. Meeting notes are summarized using local rules unless you configure a provider or worker.
+Use the three tabs to manage communication, opportunities and people. Import a CSV with a `name` column and optional `role` and `note` columns. Edit a person to enter the IDs of their connections. The warm-path tool finds the shortest recorded path. Under Communication, send meeting notes to the assistant and open **History** to see messages. Select **Reply** on any message to quote it and continue that thread. Sending without a quote starts a fresh thread. To clear this browser’s chat, tap the trash icon in History twice. Contacts and notes stored as CRM records stay intact.
+
+The notes assistant uses local rules by default. With a provider or worker configured, it sends the current message and the quoted thread context to that service.
 
 ## Providers and failover
 
@@ -33,7 +35,7 @@ On the worker machine, install the project, configure `PROVIDER_ORDER` and the m
 ## Test
 
 ```bash
-node --test
+npm test
 ```
 
 MIT license.
