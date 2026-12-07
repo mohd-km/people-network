@@ -20,6 +20,8 @@ Use the three tabs to manage communication, opportunities and people. On a phone
 
 The notes assistant uses local rules by default. With a provider or worker configured, it sends the current message and the quoted thread context to that service.
 
+Link directly to a tab with `#communication`, `#opportunities`, or `#people`. You can also use `?tab=people`.
+
 ## Providers and failover
 
 Run `npm run setup` or copy `.env.example` to `.env`. Set `PROVIDER_ORDER`, for example `claude,codex,gemini,openai,ollama`. The app tries each in order and moves on after an error. Rate-limited providers cool down before they are tried again. Cooldowns reset when the server restarts. Sign in to any CLI you choose to use. `gemini` means the CLI; use `gemini-api` for its API. Set the corresponding API keys in `.env`, or set `OLLAMA_MODEL` and `OLLAMA_URL` for Ollama. With no provider or node configured, local rules need no key.
