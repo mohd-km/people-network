@@ -16,15 +16,22 @@ npm run demo
 
 Open the local address printed in the terminal. Demo mode uses fictional data. Run `npm start` for your own data. The app listens on loopback and stores its data in `data/`.
 
-Use the three tabs to manage communication, opportunities and people. On a phone, you can swipe horizontally to switch tabs, and the header stays sticky with a button to collapse all open sections at once. Import a CSV with a `name` column and optional `role` and `note` columns. Edit a person to enter the IDs of their connections. The warm-path tool finds the shortest recorded path. Under Communication, send meeting notes to the assistant and open **History** to see messages. Select **Reply** on any message to quote it and continue that thread. Sending without a quote starts a fresh thread. To clear this browser’s chat, tap the trash icon in History twice. Contacts and notes stored as CRM records stay intact.
+Use the three equal-width tabs (Communication, Opportunities, and People) to manage conversations, roles, and contacts. On a phone, you can swipe horizontally to switch tabs, and the header stays sticky with a button to collapse all open sections at once. Import a CSV with a `name` column and optional `role` and `note` columns. Edit a person to enter the IDs of their connections. The warm-path tool finds the shortest recorded path.
 
-The notes assistant uses local rules by default. With a provider or worker configured, it sends the current message and the quoted thread context to that service.
+Under Communication, the notes assistant uses the unified Input Engine:
+- Open **History** to browse messages in full screen, and tap the trash icon twice to clear only this browser's chat while keeping CRM records intact.
+- Select **Reply** on any message to quote it and continue that thread. Sending without a quote starts a fresh thread.
+- Attach up to five files with the **+** button. Text files (`.txt`, `.md`, `.csv`, `.json`) are included in the prompt, while images and PDFs are attached by name and size.
+- Select **Edit** on any sent message to revise it and regenerate its answer in place.
+- Each sent message shows a delivery tick (sending, delivered, or not delivered). If a provider fails, select **Diagnose** to check CLI availability, API keys, Ollama, and cooldowns before tapping **Retry**.
+
+The notes assistant uses local rules by default. With a provider or worker configured, it sends the current message, any attached text files, and the quoted thread context to that service.
 
 Link directly to a tab with `#communication`, `#opportunities`, or `#people`. You can also use `?tab=people`.
 
 ## Providers and failover
 
-Run `npm run setup` or copy `.env.example` to `.env`. Set `PROVIDER_ORDER`, for example `claude,codex,gemini,openai,ollama`. The app tries each in order and moves on after an error. Rate-limited providers cool down before they are tried again. Cooldowns reset when the server restarts. Sign in to any CLI you choose to use. `gemini` means the CLI; use `gemini-api` for its API. Set the corresponding API keys in `.env`, or set `OLLAMA_MODEL` and `OLLAMA_URL` for Ollama. With no provider or node configured, local rules need no key.
+Run `npm run setup` or copy `.env.example` to `.env`. Set `PROVIDER_ORDER`, for example `claude,codex,gemini,agy,openai,ollama`. The app tries each in order and moves on after an error. Rate-limited providers cool down before they are tried again. Cooldowns reset when the server restarts. Sign in to any CLI you choose to use (`claude`, `codex`, `gemini`, `agy`). `gemini` means the CLI; use `gemini-api` for its API. Set the corresponding API keys in `.env`, or set `OLLAMA_MODEL` and `OLLAMA_URL` for Ollama. With no provider or node configured, local rules need no key.
 
 Notes are sent to the selected provider or remote worker. Only use services you trust with those notes. Keep `.env`, `data/` and node configuration private.
 
