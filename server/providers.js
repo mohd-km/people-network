@@ -7,6 +7,8 @@ export class Ledger {
   cooldown(id, ms = 60000) { this.until.set(id, this.now() + ms); }
 }
 export const ledger = new Ledger();
+export const cliProviders = ['claude', 'codex', 'gemini', 'agy'];
+export const apiProviders = ['openai', 'anthropic', 'gemini-api', 'ollama'];
 export async function failover(providers, prompt, cooldowns = ledger) {
   const errors = [];
   for (const provider of providers) {
@@ -21,7 +23,7 @@ export function configuredProviders(env = process.env) {
   return [...new Set(order)].map(id => ({ id, run: prompt => runProvider(id, prompt, env) }));
 }
 export async function runProvider(id, prompt, env = process.env) {
-  if (['claude', 'codex', 'gemini'].includes(id)) return runCli(prompt, id);
+  if (cliProviders.includes(id)) return runCli(prompt, id);
   if (id === 'cli') return runCli(prompt, env.LLM_CLI);
   const key = env[id === 'gemini-api' ? 'GEMINI_API_KEY' : `${id.toUpperCase()}_API_KEY`] || env.LLM_API_KEY;
   if (id !== 'ollama' && !key) throw Error(`Set ${id.toUpperCase()}_API_KEY`);

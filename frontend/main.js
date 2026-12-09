@@ -16,7 +16,9 @@ function notesChat() {
       const headers = { 'Content-Type': 'application/json', 'X-Chat-Scope': scope };
       if (action === 'history') return api('chat', { headers });
       if (action === 'clear') return api('chat/clear', { method: 'POST', headers });
-      return api('chat', { method: 'POST', headers, body: JSON.stringify(payload) });
+      if (action === 'diagnose') return api('chat/diagnose', { headers });
+      const path = action === 'edit' ? 'chat/edit' : action === 'retry' ? 'chat/retry' : 'chat';
+      return api(path, { method: 'POST', headers, body: JSON.stringify(payload) });
     }
   });
 }
@@ -55,7 +57,7 @@ window.addEventListener('hashchange', () => {
 });
 
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-async function api(path,options={}){const r=await fetch('/api/'+path,{headers:{'Content-Type':'application/json'},...options});const j=await r.json();if(!r.ok)throw Object.assign(new Error(j.error),{status:r.status});return j}async function load(){data=await api('data');render()}
+async function api(path,options={}){const r=await fetch('/api/'+path,{headers:{'Content-Type':'application/json'},...options});const j=await r.json();if(!r.ok)throw Object.assign(new Error(j.error),{status:r.status,messages:j.messages});return j}async function load(){data=await api('data');render()}
 const groups={Communication:['Follow-ups','Calls','Meetings','Archive'],Opportunities:['Roles','Collaborations','Watchlist'],People:['Shortlist','Contacts','Warm Paths','Circles','Organizations','Archive']};
 function collection(g){return tab==='Communication'?'communication':tab==='Opportunities'?'opportunities':g==='Circles'?'circles':g==='Organizations'?'organizations':'people'}
 function card(g){const coll=collection(g),items=(data[coll]||[]).filter(x=>coll==='circles'||coll==='organizations'||(x.group||'Contacts')===g);return `<details class="card"><summary><span>${esc(g==='Warm Paths'?'Warm':g==='Follow-ups'?'Followups':g)}</span><small>${g==='Warm Paths'?'Find a connection':items.length+' items'} <b>⌄</b></small></summary><div class="inside">${g==='Warm Paths'?`<p>Find the shortest path through your connections.</p><div class="row"><select id="from">${data.people.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select><select id="to">${data.people.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select><button id="path">Find path</button></div><p id="path-result"></p>`:`<input class="filter" placeholder="Filter ${esc(g.toLowerCase())}" aria-label="Filter ${esc(g)}"><div class="items">${items.map(x=>`<article data-search="${esc((x.name||x.title)+' '+(x.note||'')+' '+(x.role||'')+' '+(x.stage||''))}"><div><strong>${esc(x.name||x.title)}</strong><p>${esc(x.role||x.note||'')}${x.role&&x.note?' · '+esc(x.note):''}</p></div><div class="actions">${x.stage?`<span class="tag">${esc(x.stage)}</span>`:''}<button class="edit" data-coll="${coll}" data-id="${esc(x.id)}">Edit</button><button class="delete" data-coll="${coll}" data-id="${esc(x.id)}">Delete</button></div></article>`).join('')||'<p class="empty">Nothing here yet.</p>'}</div><button class="add" data-group="${esc(g)}" data-coll="${coll}">+ Add ${coll==='people'?'person':'item'}</button>`}</div></details>`}
