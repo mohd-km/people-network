@@ -1,81 +1,96 @@
 # Personal Network and People Graph
 
-A space to keep track of conversations, circles and opportunities, and find a path to a warm introduction.
+A project-centric relationship workspace to manage your pinned Personal network and focused campaigns across Messages, Calls, Meetings, Roles, and Contacts, with isolated scoped chats and warm-introduction path finding.
 
-The standalone edition grew out of the relationship workspace in the [Digital Brain project](https://brain.mohammed-km.in).
+The standalone edition grew out of the relationship workspace in the [Digital Brain Architecture](https://brain.mohammed-km.in).
 
-[Try the demo](https://people.mohammed-km.in) · [Mohammed KM Projects](https://www.mohammed-km.in/projects)
+[Try the live demo](https://people.mohammed-km.in) · [Mohammed KM Projects](https://www.mohammed-km.in/projects)
 
-## Get started
+## Quickstart
 
 ```bash
+git clone https://github.com/mohd-km/people-network.git
+cd people-network
 npm install
 npm run build
 npm run demo
 ```
 
-Open the local address printed in the terminal. Demo mode uses fictional data. Run `npm start` for your own data. The app listens on loopback and stores its data in `data/`.
+Open the local address printed in the terminal (`http://127.0.0.1:3000`). Demo mode loads fictional sample data in `data/demo.json`. Run `npm start` for your own clean workspace in `data/crm.json`.
 
-Use the three equal-width tabs (Communication, Opportunities, and People) to manage conversations, roles, and contacts. On a phone, you can swipe horizontally to switch tabs, and the header stays sticky with a button to collapse all open sections at once. Import a CSV with a `name` column and optional `role` and `note` columns. Edit a person to enter the IDs of their connections. The warm-path tool finds the shortest recorded path.
-
-Under Communication, the notes assistant uses the unified Input Engine:
-- Open **History** to browse messages in full screen, and tap the trash icon twice to clear only this browser's chat while keeping CRM records intact.
-- Select **Reply** on any message to quote it and continue that thread. Sending without a quote starts a fresh thread.
-- Attach up to five files with the **+** button. Text files (`.txt`, `.md`, `.csv`, `.json`) are included in the prompt, while images and PDFs are attached by name and size.
-- Select **Edit** on any sent message to revise it and regenerate its answer in place.
-- Each sent message shows a delivery tick (sending, delivered, or not delivered). If a provider fails, select **Diagnose** to check CLI availability, API keys, Ollama, and cooldowns before tapping **Retry**.
-
-The notes assistant uses local rules by default. With a provider or worker configured, it sends the current message, any attached text files, and the quoted thread context to that service.
-
-Link directly to a tab with `#communication`, `#opportunities`, or `#people`. You can also use `?tab=people`.
-
-## Providers and failover
-
-Run `npm run setup` or copy `.env.example` to `.env`. Set `PROVIDER_ORDER`, for example `claude,codex,gemini,agy,openai,ollama`. The app tries each in order and moves on after an error. Rate-limited providers cool down before they are tried again. Cooldowns reset when the server restarts. Sign in to any CLI you choose to use (`claude`, `codex`, `gemini`, `agy`). `gemini` means the CLI; use `gemini-api` for its API. Set the corresponding API keys in `.env`, or set `OLLAMA_MODEL` and `OLLAMA_URL` for Ollama. With no provider or node configured, local rules need no key.
-
-Notes are sent to the selected provider or remote worker. Only use services you trust with those notes. Keep `.env`, `data/` and node configuration private.
-
-## Cloud worker
-
-Copy `nodes.example.json` to `nodes.json` on the app machine and set `NODES_CONFIG=nodes.json` in `.env`. Give each node an HTTPS URL, a token environment-variable name, minimum free bytes and a concurrency limit. Set that token variable in the app environment or `.env`.
-
-On the worker machine, install the project, configure `PROVIDER_ORDER` and the matching `WORKER_TOKEN`, then run `npm run worker`. `WORKER_HOST`, `WORKER_PORT` and `WORKER_CONCURRENCY` control its listener and capacity. The app checks `/health` for memory and available slots before sending a job to `/run`. Both endpoints require the bearer token. Use a private network or an HTTPS reverse proxy. The worker defaults to loopback and does not provide TLS itself. A dispatched job is not retried on another node if its result is uncertain.
-
-## Test
+Run the test suite:
 
 ```bash
 npm test
 ```
 
-MIT license.
+## Project-Centric Relationship Workspace
 
-## Interactive prototype, screenshots & visual flow
+- **Pinned Personal workspace and campaign cards:** Start from an overview of your pinned `Personal` workspace plus any campaign or project cards (such as role searches, workshops, or collaborations). Create, edit, or delete campaign cards with custom in-app modals; the pinned `Personal` workspace stays protected.
+- **Five scoped sub-views per project:** Opening any project card scopes the workspace to five dedicated views: **Messages**, **Calls**, **Meetings**, **Roles**, and **Contacts** (including CSV import and the shortest warm-path finder). On mobile, swipe horizontally to switch sub-views.
+- **First-class scoped chats (`scopeKey`):** Every project owns an isolated chat history keyed by `scopeKey` (`personal` or `project:<slug>`). Clearing history removes only the active project's thread while keeping other projects and CRM records intact.
+- **Option A Input Engine routing:** The chat composer defaults to **Auto** and offers 2-tap opt-in overrides for **Mode** (`Fast` | `Think`) and **Node** (`Cloud` | `PC`), showing clean trigger labels (`Auto`, `Fast`, `Think`, `PC`, `Think · PC`).
+- **Full chat controls:** Open full-screen **History**, **Reply** to quote a specific branch, **Edit** sent messages in place, attach up to 5 files (`.txt`, `.md`, `.csv`, `.json` included in prompts; PDFs and images attached as metadata), and run **Diagnose** before **Retry** on delivery errors.
+- **Custom in-app modals:** All confirmations, forms, and notices run in accessible in-app `<dialog>` modals with zero native browser `confirm`, `alert`, or `prompt` popups.
 
-Try the live browser prototype (zero setup, runs in your browser): [people.mohammed-km.in](https://people.mohammed-km.in)
+Direct links work with `#<project-slug>/<sub-view>` (for example `#personal/contacts` or `#product-roles/roles`) or `?project=personal&view=messages`.
+
+## Interconnections
+
+`people-network` runs standalone out of the box, and connects cleanly with the other open-source tools in the Digital Brain stack:
+
+| Connected Tool | Live Showcase | Open-Source Repo | How it connects to `people-network` |
+|---|---|---|---|
+| **Input Engine** | [input.mohammed-km.in](https://input.mohammed-km.in) | [mohd-km/input-engine](https://github.com/mohd-km/input-engine) | Powers the Option A composer routing (`Auto`, `Fast` \| `Think`, `Cloud` \| `PC`), scoped `scopeKey` chat threads, quoted replies, attachments, and Diagnose-first retry. |
+| **Memory Hub** | [hub.mohammed-km.in](https://hub.mohammed-km.in) | [mohd-km/memory-hub](https://github.com/mohd-km/memory-hub) | Syncs project cards, open follow-ups, and approval gates for outward outreach into your daily one-page control hub. |
+| **Voice Agent Bridge** | [call.mohammed-km.in](https://call.mohammed-km.in) | [mohd-km/voice-agent-bridge](https://github.com/mohd-km/voice-agent-bridge) | Feeds call summaries and caller context into each project's **Calls** sub-view and contact records so phone conversations stay linked to the right campaign. |
+| **Discord Agent** | [discord.mohammed-km.in](https://discord.mohammed-km.in) | [mohd-km/discord-agent](https://github.com/mohd-km/discord-agent) | Bridges mobile and desktop chat channels to your scoped project workspaces so follow-up notes and reminders land in the right project. |
+
+### How to connect them
+
+1. **Shared data and API:** Point `memory-hub`, `voice-agent-bridge`, or `discord-agent` to `people-network`'s local HTTP API (`/api/projects`, `/api/projects/:id/workspace`, `/api/messages`, `/api/calls`, `/api/meetings`, `/api/roles`, `/api/contacts`, and `/api/chat` with `X-Chat-Scope-Key`).
+2. **Shared providers and compute nodes:** Configure the same `PROVIDER_ORDER` and `NODES_CONFIG` in `.env` across `people-network` and `input-engine` so `Cloud` and `PC` routing uses the same worker pool.
+3. **Portable local files:** Keep your workspace data inside a synced folder alongside your Digital Brain Markdown notes so every tool reads the same source of truth without vendor lock-in.
+
+## Providers and Failover
+
+Run `npm run setup` or copy `.env.example` to `.env`. Set `PROVIDER_ORDER`, for example `claude,codex,gemini,agy,openai,ollama`. The app tries each provider in order and skips rate-limited providers until cooldown ends. Sign in to any CLI you choose (`claude`, `codex`, `gemini`, `agy`). Use `gemini-api` for the Gemini API key. With no provider or worker configured, local rules answer immediately with no API key required.
+
+Keep `.env`, `data/`, and `nodes.json` private.
+
+## Cloud and PC Worker
+
+Copy `nodes.example.json` to `nodes.json` and set `NODES_CONFIG=nodes.json` in `.env`. Give each node an HTTPS URL, a token environment-variable name, minimum free bytes, and a concurrency limit. On the worker machine, configure `PROVIDER_ORDER` and the matching `WORKER_TOKEN`, then run `npm run worker`.
+
+## Interactive Prototype and Architecture
+
+Try the zero-setup browser showcase: [people.mohammed-km.in](https://people.mohammed-km.in)
 
 ![Desktop preview](docs/screenshot-desktop.png)
 
 ```mermaid
 flowchart LR
-  A[Contacts CSV & Meeting Notes] --> B[Personal Network & People Graph]
-  B --> C[Warm-Path Graph & Follow-up Prep]
-  C --> D[Opportunities & Circles Tracker]
+  A[Personal & Campaign Cards] --> B[5 Scoped Sub-Views: Messages, Calls, Meetings, Roles, Contacts]
+  B --> C[Scoped Chat per scopeKey + Option A Routing]
+  C --> D[Warm-Path Graph & Interconnected Stack]
 ```
 
 ## Part of the Digital Brain Architecture
 
 Start with the full system map: **[Digital Brain Architecture (brain.mohammed-km.in)](https://brain.mohammed-km.in)**
 
-Think of the Digital Brain as the **DNA of your information**: a portable Markdown folder of memory, rules, and project context synced across your local PC and optional cloud servers, orchestrated by your coding agents (Claude Code, Codex, Gemini, Antigravity). Every repository below installs standalone on your PC in two minutes, and connects cleanly around a shared Digital Brain folder:
-
 | Component | What it does in the system | Interactive Prototype | Open-Source Repo |
 |---|---|---|---|
 | **Digital Brain Architecture** | Core portable Markdown memory, routing, and dual-platform architecture | [brain.mohammed-km.in](https://brain.mohammed-km.in) | System architecture |
+| **Input Engine** | Unified chat and routing composer with Auto, Fast/Think, Cloud/PC, and scoped threads | [input.mohammed-km.in](https://input.mohammed-km.in) | [mohd-km/input-engine](https://github.com/mohd-km/input-engine) |
 | **Multi-Node Agent Engine** | Routes work across local CLIs, API failover, and PC + cloud compute nodes | [engine.mohammed-km.in](https://engine.mohammed-km.in) | [mohd-km/agent-engine](https://github.com/mohd-km/agent-engine) |
 | **Personal Agent Memory Hub** | Daily one-page hub for tasks, 5-type inline approvals, and multi-agent job tracking | [hub.mohammed-km.in](https://hub.mohammed-km.in) | [mohd-km/memory-hub](https://github.com/mohd-km/memory-hub) |
 | **Deep Research Report Desk** | Report-first research workspace with inline SVG charts to ingest new ideas into your brain | [desk.mohammed-km.in](https://desk.mohammed-km.in) | [mohd-km/research-desk](https://github.com/mohd-km/research-desk) |
 | **Software Build Pipeline** | Staged Idea -> Spec -> Approve -> Build -> Verify cockpit for software projects | [builder.mohammed-km.in](https://builder.mohammed-km.in) | [mohd-km/build-pipeline](https://github.com/mohd-km/build-pipeline) |
-| **Personal Network and People Graph** **(this repo)** | Human-first personal CRM for circles, warm intro paths, meeting prep, and opportunities | [people.mohammed-km.in](https://people.mohammed-km.in) | [mohd-km/people-network](https://github.com/mohd-km/people-network) |
+| **Personal Network and People Graph** **(this repo)** | Project-centric relationship workspace with pinned Personal + campaigns, 5 sub-views, scoped chats, and warm paths | [people.mohammed-km.in](https://people.mohammed-km.in) | [mohd-km/people-network](https://github.com/mohd-km/people-network) |
+| **Discord Agent** | Discord channel front door for project threads, notes, and alerts | [discord.mohammed-km.in](https://discord.mohammed-km.in) | [mohd-km/discord-agent](https://github.com/mohd-km/discord-agent) |
 | **Telegram Agent Control Desk** | Mobile chat front door with allowlist auth, inline Approve/Decline buttons, and briefings | [telegram.mohammed-km.in](https://telegram.mohammed-km.in) | [mohd-km/telegram-agent](https://github.com/mohd-km/telegram-agent) |
-| **Call Agent (Voice Agent Bridge)** | Three-lane PSTN phone assistant with owner, guest, and outbound lanes plus unified call + WhatsApp contact memory | [call.mohammed-km.in](https://call.mohammed-km.in) | [mohd-km/voice-agent-bridge](https://github.com/mohd-km/voice-agent-bridge) |
+| **Call Agent (Voice Agent Bridge)** | Three-lane PSTN phone assistant with owner, guest, and outbound lanes plus unified contact memory | [call.mohammed-km.in](https://call.mohammed-km.in) | [mohd-km/voice-agent-bridge](https://github.com/mohd-km/voice-agent-bridge) |
 | **Live Voice Assistant** | Direct browser-to-ElevenLabs WebRTC orb with standing token pool prefetch, hardware AEC barge-in, and warm workers | [talk.mohammed-km.in](https://talk.mohammed-km.in) | [mohd-km/live-voice-assistant](https://github.com/mohd-km/live-voice-assistant) |
+
+MIT license.

@@ -1,10 +1,197 @@
+import http from 'node:http';
+import { readFile, writeFile, mkdir, rename } from 'node:fs/promises';
+import { resolve, extname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { chatRoutes } from './chat.js';
-import http from 'node:http'; import {readFile,writeFile,mkdir,rename} from 'node:fs/promises'; import {resolve,extname} from 'node:path'; import {randomUUID} from 'node:crypto'; import {prepare,warmPath} from './engine.js';
-try {const env=await readFile('.env','utf8');for(const line of env.split('\n')){const m=line.match(/^([A-Z_]+)=(.*)$/);if(m&&!process.env[m[1]])process.env[m[1]]=m[2].trim();}}catch(e){if(e.code!=='ENOENT')throw e;}
-const demo=process.argv.includes('--demo'), port=Number(process.env.PORT||3000), dir=resolve('data'), file=resolve(dir,demo?'demo.json':'crm.json'); await mkdir(dir,{recursive:true});
-const sample={people:[{id:'p1',name:'Alex Rivera',role:'Product designer',group:'Shortlist',connections:['p2']},{id:'p2',name:'Sam Lee',role:'Research lead',group:'Contacts',connections:['p1','p3']},{id:'p3',name:'Jordan Kim',role:'Founder',group:'Contacts',connections:['p2']}],communication:[{id:'c1',title:'Share the research notes',group:'Follow-ups',note:'After the recent conversation, share the notes.'},{id:'c2',title:'Catch up with Alex',group:'Calls',note:'Discuss the prototype.'},{id:'c3',title:'Research circle',group:'Meetings',note:'Met recently; explore a shared question.'}],opportunities:[{id:'o1',title:'Product research role',group:'Roles',stage:'Exploring',note:'Review the role and prepare questions.'},{id:'o2',title:'Community workshop',group:'Collaborations',stage:'Discussing',note:'Outline a possible session.'},{id:'o3',title:'Early-stage studio',group:'Watchlist',stage:'Watching',note:'Check for future openings.'}],circles:[{id:'g1',title:'Research peers',note:'A small group exchanging ideas.'}],organizations:[{id:'a1',title:'Northstar Studio',note:'Independent design collective.'}]};
-let db; try{db=JSON.parse(await readFile(file,'utf8'));}catch(e){if(e.code!=='ENOENT')throw e;db=demo?sample:{people:[],communication:[],opportunities:[],circles:[],organizations:[]};await save();} async function save(){const temp=file+'.tmp';await writeFile(temp,JSON.stringify(db,null,2),{mode:0o600});await rename(temp,file);} let serial=Promise.resolve();
-function json(res,status,obj){res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(obj));} async function readBody(req){let s='';for await(const chunk of req){s+=chunk;if(s.length>1e6)throw Error('Request too large');}return JSON.parse(s||'{}');}
-const chat = chatRoutes(resolve(dir, demo ? 'demo-chat' : 'chat'));
-const server=http.createServer(async(req,res)=>{try{const u=new URL(req.url,'http://localhost'); if(req.url.startsWith('/api/')){if(req.headers.origin&&new URL(req.headers.origin).host!==req.headers.host)return json(res,403,{error:'Origin rejected'}); if (u.pathname === '/api/chat' || u.pathname.startsWith('/api/chat/')) return await chat(req, res, u.pathname, readBody, json); if(req.method==='GET'&&u.pathname==='/api/health')return json(res,200,{ok:true,demo}); if(req.method==='GET'&&u.pathname==='/api/data')return json(res,200,db); if(req.method==='GET'&&u.pathname==='/api/path')return json(res,200,{path:warmPath(db.people,u.searchParams.get('from'),u.searchParams.get('to'))}); if(req.method==='POST'&&u.pathname==='/api/prepare'){const b=await readBody(req);if(typeof b.text!=='string'||b.text.length>20000)return json(res,400,{error:'Notes must be text under 20,000 characters'});return json(res,200,await prepare(b.text));} const m=u.pathname.match(/^\/api\/(people|communication|opportunities|circles|organizations)(?:\/([\w-]+))?$/); if(m&&['POST','PATCH','DELETE'].includes(req.method)){const b=req.method==='DELETE'?{}:await readBody(req); const operation=serial.then(async()=>{let list=db[m[1]];if(req.method==='POST'){const item={...b,id:randomUUID()};list.push(item);await save();return item;}const i=list.findIndex(x=>x.id===m[2]);if(i<0)throw Error('Not found');if(req.method==='DELETE')list.splice(i,1);else list[i]={...list[i],...b,id:m[2]};await save();return {ok:true};});serial=operation.catch(()=>{});return json(res,200,await operation);}return json(res,404,{error:'Not found'});}
-if(req.method!=='GET')return json(res,405,{error:'Method not allowed'});let pathname=decodeURIComponent(u.pathname);const path=resolve('dist','.'+(pathname==='/'?'/index.html':pathname));if(!path.startsWith(resolve('dist')+'/'))return json(res,403,{error:'Forbidden'});const content=await readFile(path);res.writeHead(200,{'Content-Type':({'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.json':'application/json','.webmanifest':'application/manifest+json'})[extname(path)]||'application/octet-stream','X-Content-Type-Options':'nosniff'});res.end(content);}catch(e){json(res,e.code==='ENOENT'?404:400,{error:e.message});}});server.listen(port,'127.0.0.1',()=>console.log(`CRM ready at http://127.0.0.1:${port} (${demo?'demo':'personal'})`));
+import { prepare, warmPath } from './engine.js';
+import {
+  SUB_VIEWS,
+  addRecord,
+  createEmptyData,
+  createProject,
+  createSampleData,
+  deleteProject,
+  deleteRecord,
+  getProjectWorkspace,
+  normalizeWorkspace,
+  updateProject,
+  updateRecord
+} from './workspace.js';
+
+export async function loadDotEnv(envPath = '.env') {
+  try {
+    const env = await readFile(envPath, 'utf8');
+    for (const line of env.split('\n')) {
+      const m = line.match(/^([A-Z_]+)=(.*)$/);
+      if (m && !process.env[m[1]]) process.env[m[1]] = m[2].trim();
+    }
+  } catch (e) {
+    if (e.code !== 'ENOENT') throw e;
+  }
+}
+
+function json(res, status, obj) {
+  res.writeHead(status, {
+    'Content-Type': 'application/json',
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff'
+  });
+  res.end(JSON.stringify(obj));
+}
+
+async function readBody(req) {
+  let s = '';
+  for await (const chunk of req) {
+    s += chunk;
+    if (s.length > 1e6) throw Object.assign(Error('Request too large'), { status: 413 });
+  }
+  return JSON.parse(s || '{}');
+}
+
+const mimeTypes = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.json': 'application/json',
+  '.webmanifest': 'application/manifest+json'
+};
+
+export async function createAppServer({ demo = false, dataDir = resolve('data'), distDir = resolve('dist') } = {}) {
+  await mkdir(dataDir, { recursive: true });
+  const file = resolve(dataDir, demo ? 'demo.json' : 'crm.json');
+  let db;
+  try {
+    db = normalizeWorkspace(JSON.parse(await readFile(file, 'utf8')));
+  } catch (e) {
+    if (e.code !== 'ENOENT') throw e;
+    db = demo ? createSampleData() : createEmptyData();
+    await save();
+  }
+
+  async function save() {
+    const temp = file + '.tmp';
+    await writeFile(temp, JSON.stringify(db, null, 2), { mode: 0o600 });
+    await rename(temp, file);
+  }
+
+  let serial = Promise.resolve();
+  function mutate(fn) {
+    const operation = serial.then(async () => {
+      const result = await fn();
+      await save();
+      return result;
+    });
+    serial = operation.catch(() => {});
+    return operation;
+  }
+
+  const chat = chatRoutes(resolve(dataDir, demo ? 'demo-chat' : 'chat'));
+
+  const server = http.createServer(async (req, res) => {
+    try {
+      const u = new URL(req.url, 'http://localhost');
+      if (req.url.startsWith('/api/')) {
+        if (req.headers.origin && new URL(req.headers.origin).host !== req.headers.host) {
+          return json(res, 403, { error: 'Origin rejected' });
+        }
+        if (u.pathname === '/api/chat' || u.pathname.startsWith('/api/chat/')) {
+          return await chat(req, res, u.pathname, readBody, json);
+        }
+        if (req.method === 'GET' && u.pathname === '/api/health') {
+          return json(res, 200, { ok: true, demo });
+        }
+        if (req.method === 'GET' && u.pathname === '/api/data') {
+          return json(res, 200, db);
+        }
+        if (req.method === 'GET' && u.pathname === '/api/projects') {
+          return json(res, 200, { projects: db.projects });
+        }
+
+        const wsMatch = u.pathname.match(/^\/api\/projects\/([\w-]+)\/workspace$/);
+        if (req.method === 'GET' && wsMatch) {
+          const workspace = getProjectWorkspace(db, wsMatch[1]);
+          if (!workspace) return json(res, 404, { error: 'Project not found.' });
+          return json(res, 200, workspace);
+        }
+
+        const projMatch = u.pathname.match(/^\/api\/projects(?:\/([\w-]+))?$/);
+        if (projMatch && ['POST', 'PATCH', 'DELETE'].includes(req.method)) {
+          const body = req.method === 'DELETE' ? {} : await readBody(req);
+          const result = await mutate(() => {
+            if (req.method === 'POST') return createProject(db, body);
+            if (req.method === 'PATCH') return updateProject(db, projMatch[1], body);
+            return deleteProject(db, projMatch[1]);
+          });
+          return json(res, 200, result);
+        }
+
+        if (req.method === 'GET' && u.pathname === '/api/path') {
+          const projectId = u.searchParams.get('projectId');
+          const pool = projectId && projectId !== 'all'
+            ? db.contacts.filter(c => c.projectId === projectId)
+            : db.contacts;
+          const path = warmPath(pool.length ? pool : db.contacts, u.searchParams.get('from'), u.searchParams.get('to'));
+          return json(res, 200, { path });
+        }
+
+        if (req.method === 'POST' && u.pathname === '/api/prepare') {
+          const b = await readBody(req);
+          if (typeof b.text !== 'string' || b.text.length > 20000) {
+            return json(res, 400, { error: 'Notes must be text under 20,000 characters' });
+          }
+          return json(res, 200, await prepare(b.text));
+        }
+
+        const viewMatch = u.pathname.match(/^\/api\/(messages|calls|meetings|roles|contacts)(?:\/([\w-]+))?$/);
+        if (viewMatch) {
+          const view = viewMatch[1];
+          const id = viewMatch[2];
+          if (req.method === 'GET' && !id) {
+            const projectId = u.searchParams.get('projectId');
+            const items = projectId ? db[view].filter(x => x.projectId === projectId) : db[view];
+            return json(res, 200, { items });
+          }
+          if (['POST', 'PATCH', 'DELETE'].includes(req.method)) {
+            const body = req.method === 'DELETE' ? {} : await readBody(req);
+            const result = await mutate(() => {
+              if (req.method === 'POST') return addRecord(db, view, body);
+              if (req.method === 'PATCH') return updateRecord(db, view, id, body);
+              return deleteRecord(db, view, id);
+            });
+            return json(res, 200, result);
+          }
+        }
+
+        return json(res, 404, { error: 'Not found' });
+      }
+
+      if (req.method !== 'GET') return json(res, 405, { error: 'Method not allowed' });
+      const pathname = decodeURIComponent(u.pathname);
+      const targetPath = resolve(distDir, '.' + (pathname === '/' ? '/index.html' : pathname));
+      if (!targetPath.startsWith(resolve(distDir) + '/')) return json(res, 403, { error: 'Forbidden' });
+      const content = await readFile(targetPath);
+      res.writeHead(200, {
+        'Content-Type': mimeTypes[extname(targetPath)] || 'application/octet-stream',
+        'X-Content-Type-Options': 'nosniff'
+      });
+      res.end(content);
+    } catch (e) {
+      const status = e.status || (e.code === 'ENOENT' ? 404 : 400);
+      json(res, status, { error: e.message });
+    }
+  });
+
+  return server;
+}
+
+const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain) {
+  await loadDotEnv();
+  const demo = process.argv.includes('--demo');
+  const port = Number(process.env.PORT || 3000);
+  const server = await createAppServer({ demo });
+  server.listen(port, '127.0.0.1', () => {
+    console.log(`People Network ready at http://127.0.0.1:${port} (${demo ? 'demo' : 'personal'})`);
+  });
+}

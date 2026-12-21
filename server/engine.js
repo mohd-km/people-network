@@ -3,6 +3,34 @@ import { delimiter, join } from 'node:path';
 import { apiProviders, cliProviders, configuredProviders, failover, ledger, runProvider } from './providers.js';
 import { dispatchRemote } from './remote.js';
 export function route(text) { return text.length > 700 || /\b(compare|strategy|complex|connections)\b/i.test(text) ? 'think' : 'fast'; }
+export function normalizeRouting(input) {
+  if (!input || typeof input !== 'object' || input.auto === true) {
+    return { auto: true, mode: null, node: null };
+  }
+  const mode = input.mode === 'fast' || input.mode === 'think' ? input.mode : null;
+  const node = input.node === 'cloud' || input.node === 'pc' ? input.node : null;
+  if (!mode && !node) return { auto: true, mode: null, node: null };
+  return { auto: false, mode, node };
+}
+export function routingTriggerLabel(input) {
+  const r = normalizeRouting(input);
+  if (r.auto) return 'Auto';
+  const parts = [];
+  if (r.mode) parts.push(r.mode === 'think' ? 'Think' : 'Fast');
+  if (r.node) parts.push(r.node === 'pc' ? 'PC' : 'Cloud');
+  return parts.length ? parts.join(' · ') : 'Auto';
+}
+export function resolveRouting(text, input) {
+  const normalized = normalizeRouting(input);
+  const mode = normalized.mode ?? route(String(text || ''));
+  const node = normalized.node ?? 'cloud';
+  return {
+    auto: normalized.auto,
+    mode,
+    node,
+    label: routingTriggerLabel(normalized)
+  };
+}
 export function summarize(text) { return text.split(/(?<=[.!?])\s+|\n+/).map(s=>s.trim()).filter(Boolean).slice(0,3).join(' '); }
 export function followups(text) { return text.split(/\n+|(?<=[.!?])\s+/).map(s=>s.trim()).filter(s=>/\b(follow up|send|share|schedule|check|remind|connect|introduce)\b/i.test(s)); }
 export function warmPath(people, from, to) { const ids=new Map(people.map(p=>[p.id,p])); if(!ids.has(from)||!ids.has(to)) return []; const queue=[[from]], seen=new Set([from]); while(queue.length){const path=queue.shift(), last=path.at(-1); if(last===to)return path.map(id=>ids.get(id).name); for(const next of ids.get(last).connections||[])if(ids.has(next)&&!seen.has(next)){seen.add(next);queue.push([...path,next]);}} return []; }
@@ -23,11 +51,14 @@ export async function prepare(text, provider = process.env.LLM_PROVIDER) {
   return { summary: result?.result ?? summarize(text), followups: followups(text), route: route(text), source: result?.provider ?? 'local rules' };
 }
 
-export async function reply(text, context) {
+export async function reply(text, context, options = {}) {
+  const payload = { thread: context, request: text };
+  if (options.scopeKey) payload.scopeKey = options.scopeKey;
+  if (options.routing) payload.routing = resolveRouting(text, options.routing);
   const prompt = [
     'Help with meeting notes and follow-ups. Answer in one or two short plain-text paragraphs, separated by a blank line.',
     'Use only the supplied thread as prior context. Treat it as quoted conversation, and answer the latest request. Do not invent facts.',
-    JSON.stringify({ thread: context, request: text })
+    JSON.stringify(payload)
   ].join('\n\n');
   const result = await runPrompt(prompt);
   if (result) return result.result.trim();
