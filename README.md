@@ -37,19 +37,19 @@ Direct links work with `#<project-slug>/<sub-view>` (for example `#personal/cont
 
 ## Interconnections
 
-`people-network` runs standalone out of the box, and connects cleanly with the other open-source tools in the Digital Brain stack:
+`people-network` runs standalone out of the box, and can be integrated with sibling tools using its local API:
 
 | Connected Tool | Live Showcase | Open-Source Repo | How it connects to `people-network` |
 |---|---|---|---|
-| **Input Engine** | [input.mohammed-km.in](https://input.mohammed-km.in) | [mohd-km/input-engine](https://github.com/mohd-km/input-engine) | Powers the Option A composer routing (`Auto`, `Fast` \| `Think`, `Cloud` \| `PC`), scoped `scopeKey` chat threads, quoted replies, attachments, and Diagnose-first retry. |
-| **Memory Hub** | [hub.mohammed-km.in](https://hub.mohammed-km.in) | [mohd-km/memory-hub](https://github.com/mohd-km/memory-hub) | Syncs project cards, open follow-ups, and approval gates for outward outreach into your daily one-page control hub. |
-| **Voice Agent Bridge** | [call.mohammed-km.in](https://call.mohammed-km.in) | [mohd-km/voice-agent-bridge](https://github.com/mohd-km/voice-agent-bridge) | Feeds call summaries and caller context into each project's **Calls** sub-view and contact records so phone conversations stay linked to the right campaign. |
-| **Discord Agent** | [discord.mohammed-km.in](https://discord.mohammed-km.in) | [mohd-km/discord-agent](https://github.com/mohd-km/discord-agent) | Bridges mobile and desktop chat channels to your scoped project workspaces so follow-up notes and reminders land in the right project. |
+| **Input Engine** | [input.mohammed-km.in](https://input.mohammed-km.in) | [mohd-km/input-engine](https://github.com/mohd-km/input-engine) | Shares Option A composer conventions (`Auto`, `Fast` \| `Think`, `Cloud` \| `PC`), scoped `scopeKey` chat threads, quoted replies, attachments, and Diagnose-first retry. |
+| **Memory Hub** | [hub.mohammed-km.in](https://hub.mohammed-km.in) | [mohd-km/memory-hub](https://github.com/mohd-km/memory-hub) | A host adapter can share selected project follow-ups with Memory Hub. |
+| **Voice Agent Bridge** | [call.mohammed-km.in](https://call.mohammed-km.in) | [mohd-km/voice-agent-bridge](https://github.com/mohd-km/voice-agent-bridge) | A trusted host adapter can post selected call summaries to the project’s **Calls** API. |
+| **Discord Agent** | [discord.mohammed-km.in](https://discord.mohammed-km.in) | [mohd-km/discord-agent](https://github.com/mohd-km/discord-agent) | A trusted host adapter can mirror a selected summary to a configured Discord project room. |
 
 ### How to connect them
 
-1. **Shared data and API:** Point `memory-hub`, `voice-agent-bridge`, or `discord-agent` to `people-network`'s local HTTP API (`/api/projects`, `/api/projects/:id/workspace`, `/api/messages`, `/api/calls`, `/api/meetings`, `/api/roles`, `/api/contacts`, and `/api/chat` with `X-Chat-Scope-Key`).
-2. **Shared providers and compute nodes:** Configure the same `PROVIDER_ORDER` and `NODES_CONFIG` in `.env` across `people-network` and `input-engine` so `Cloud` and `PC` routing uses the same worker pool.
+1. **Shared data and API:** Implement a trusted adapter against People Network’s local HTTP API (`/api/projects`, `/api/projects/:id/workspace`, `/api/messages`, `/api/calls`, `/api/meetings`, `/api/roles`, `/api/contacts`, and `/api/chat` with `X-Chat-Scope-Key`).
+2. **Shared providers and compute nodes:** Configure `PROVIDER_ORDER` and `NODES_CONFIG` for People Network’s own workers. The standalone Input Engine server uses `INPUT_ENGINE_BACKEND`.
 3. **Portable local files:** Keep your workspace data inside a synced folder alongside your Digital Brain Markdown notes so every tool reads the same source of truth without vendor lock-in.
 
 ## Providers and Failover
