@@ -7,7 +7,7 @@
     <title>Personal Network and People Graph | Mohammed KM</title>
     <meta
       name="description"
-      content="A recruiter, a potential partner and a friend might all know the same person. I built this workspace to keep track of those connections while keeping each conversation with the project it belongs to."
+      content="Trace recorded introductions across people and organisations, then review the meetings and messages that belong to each project."
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -15,10 +15,10 @@
       href="https://fonts.googleapis.com/css2?family=Caudex:wght@400;700&amp;family=Inter:wght@400;500;600;700&amp;display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="mkm-topbar.css?v=20261223-m2" />
-    <link rel="stylesheet" href="mkm-typography.css?v=20261223-m2" />
-    <link rel="stylesheet" href="styles.css?v=20261223-m2" />
-    <link rel="stylesheet" href="chat.css?v=20261223-m2" />
+    <link rel="stylesheet" href="mkm-topbar.css?v=20261223-lg1" />
+    <link rel="stylesheet" href="mkm-typography.css?v=20261223-lg1" />
+    <link rel="stylesheet" href="styles.css?v=20261223-lg1" />
+    <link rel="stylesheet" href="chat.css?v=20261223-lg1" />
   </head>
   <body>
     <header class="mkm-topbar">
@@ -50,9 +50,9 @@
       <section id="overview" class="hero section">
         <div class="container">
           <h1 class="hero-title">Personal Network and People Graph</h1>
-          <p class="hero-thesis">A recruiter, a potential partner and a friend might all know the same person. I built this workspace to keep track of those connections while keeping each conversation with the project it belongs to.</p>
-          <p class="hero-thesis">Each project links people and organizations to meeting notes, calls and draft messages. I can see who introduced us, what I promised and how often to follow up. Personal conversations stay separate from a hiring search or a partnership discussion.</p>
-          <p class="hero-note">Choose AI Systems Roles, open Contacts and trace an introduction. Switch to Personal to see the list change.</p>
+          <p class="hero-thesis">When I want an introduction, I need to know who connects us and what we’ve already discussed. I built a workspace that links people and organisations to the calls, meetings and messages behind each relationship.</p>
+          <p class="hero-thesis">A hiring search and a potential partnership can involve the same person. Each project keeps its own conversation. Within it I can trace the shortest recorded chain of introductions and check what I promised before following up.</p>
+          <p class="hero-note">Choose a contact in the sample hiring project. Follow the shortest chain back to someone you know, then open the meeting notes to decide whom to ask for an introduction.</p>
           <div class="hero-actions">
             <a href="#prototype" class="btn btn-primary">Try the interactive workspace</a>
           </div>
@@ -67,9 +67,7 @@
               <div class="section-kicker">INTERACTIVE PROTOTYPE</div>
               <h2 class="section-title">Your contacts by project</h2>
             </div>
-            <p class="section-desc">
-            Choose Personal or a project to see its conversations, contacts and upcoming meetings. Use the map to find someone who can introduce you.
-          </p>
+            <p class="section-desc">Choose Personal or a project to see its conversations, contacts and upcoming meetings.</p>
           </div>
 
           <div class="device-frame" aria-label="Interactive Personal Network and People Graph prototype">
@@ -203,13 +201,13 @@
               <div class="section-kicker">HOW IT WORKS</div>
               <h2 class="section-title">How the project keeps a conversation together</h2>
             </div>
-            <p class="section-desc">The project gives each contact a history and a next step.</p>
+            <p class="section-desc">Switch projects and compare the messages and meetings available in each. The map shows recorded connections. The conversation tells you whether anyone has offered to introduce you.</p>
           </div>
 
           <div class="story-card">
             <p><span class="story-beat">The problem</span>An address book can tell you where someone works. It rarely tells you why you met or who agreed to make the next call.</p>
-            <p><span class="story-beat">How it works</span>Choose a project to see its messages, calls, meetings, roles and contacts. Switching projects changes the conversation history with them.</p>
-            <p class="story-try"><span class="story-beat">Try this first</span>Open Meetings, find a name and look for the same person in Contacts.</p>
+            <p><span class="story-beat">How it works</span> Choose a project to see its messages, calls, meetings, roles and contacts.</p>
+            <p class="story-try"><span class="story-beat">Try this first</span> Open a meeting note after tracing an introduction in Contacts.</p>
           </div>
 
           <div class="steps-grid">
@@ -221,12 +219,12 @@
             <article class="step-card step-sky">
               <div class="step-num">02</div>
               <h3 class="step-title">Find an introduction</h3>
-              <p class="step-desc">In Contacts, follow the links from you through people you know to the person you want to meet. The shortest path shows who could introduce you.</p>
+              <p class="step-desc">In Contacts, follow the recorded links from yourself to the person you want to meet.</p>
             </article>
             <article class="step-card step-emerald">
               <div class="step-num">03</div>
               <h3 class="step-title">Pick up the conversation</h3>
-              <p class="step-desc">Read the last call or meeting note alongside the role and organization. The project keeps its own chat, so you can draft a reply using the details you discussed.</p>
+              <p class="step-desc">Read the last call or meeting note alongside the role and organisation before drafting a reply.</p>
             </article>
             <article class="step-card step-amber">
               <div class="step-num">04</div>
@@ -422,19 +420,8 @@
 
     <dialog id="showcase-modal" class="showcase-modal"></dialog>
 
-    <script type="module" src="app.js?v=20261223-m2"></script>
-    <script defer src="/section-nav.js?v=20261223-m2"></script>
+    <script type="module" src="app.js?v=20261223-lg1"></script>
+    <script defer src="/section-nav.js?v=20261223-lg1"></script>
 
-    <script>
-      // Let the browser and tab controls follow deep links before clearing the fragment.
-      function clearSectionFragment() {
-        const { hash, pathname, search } = location;
-        if (hash && Array.from(document.querySelectorAll('.mkm-secnav a')).some(a => a.hash === hash)) {
-          history.replaceState(history.state, '', pathname + search);
-        }
-      }
-      window.addEventListener('hashchange', () => requestAnimationFrame(clearSectionFragment));
-      window.addEventListener('load', () => requestAnimationFrame(clearSectionFragment));
-    </script>
-</body>
+    </body>
 </html>
