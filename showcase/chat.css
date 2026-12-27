@@ -88,19 +88,31 @@
 .input-engine .chat-quote span { display: block; font-size: .85rem; }
 .input-engine .chat-reply { background: transparent; color: var(--chat-ink); padding: 2px 6px; min-height: 32px; }
 .input-engine .chat-form { margin-top: 12px; }
-.input-engine .chat-input-row { align-items: flex-end; flex-wrap: wrap; }
+.input-engine .chat-input-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 .input-engine .chat-input-row textarea {
-  flex: 1 1 220px;
+  order: -1;
+  flex: 1 0 100%;
   width: 100%;
   min-width: 0;
-  max-height: 24dvh;
+  min-height: 76px;
+  max-height: 36dvh;
   resize: vertical;
-  padding: 8px;
+  padding: 10px 12px;
   border: 1px solid var(--chat-border);
-  border-radius: 8px;
+  border-radius: 10px;
   font: inherit;
+  line-height: 1.45;
   color: inherit;
   background: var(--chat-surface);
+  overflow-y: auto;
+}
+.input-engine .chat-attach {
+  margin-inline-end: auto;
 }
 
 /* Option A Input Engine routing trigger & 2-tap popover */
