@@ -36,25 +36,23 @@ test('workspace keeps Personal pinned first and supports campaign project CRUD',
   assert.equal(db.projects.some(p => p.id === created.id), false);
 });
 
-test('workspace scopes all 5 sub-views (Messages, Calls, Meetings, Roles, Contacts) per project', () => {
-  assert.deepEqual(SUB_VIEWS, ['messages', 'calls', 'meetings', 'roles', 'contacts']);
+test('workspace scopes the three rows (Messages, Calls, Contacts) per project', () => {
+  assert.deepEqual(SUB_VIEWS, ['messages', 'calls', 'contacts']);
   const db = createSampleData();
   const campaign = createProject(db, { title: 'Advisory Campaign', summary: 'Board and advisory leads.' });
 
   addRecord(db, 'messages', { projectId: campaign.id, title: 'Follow up with Maya', contact: 'Maya', due: 'Today' });
   addRecord(db, 'calls', { projectId: campaign.id, title: 'Intro call with Maya', contact: 'Maya', when: 'Thu 15:00' });
-  addRecord(db, 'meetings', { projectId: campaign.id, title: 'Coffee with Maya', contact: 'Maya', when: 'Fri 10:00' });
-  addRecord(db, 'roles', { projectId: campaign.id, title: 'Technical Advisor', org: 'Orbit', stage: 'Warm Intro' });
-  addRecord(db, 'contacts', { projectId: campaign.id, name: 'Maya Lin', role: 'Founder', circle: 'Advisors', connections: ['p1'] });
+  addRecord(db, 'contacts', { projectId: campaign.id, name: 'Maya Lin', role: 'Founder', circle: 'Advisors', company: 'Orbit', sector: 'Venture' });
 
   const ws = getProjectWorkspace(db, campaign.slug);
   assert.equal(ws.scopeKey, 'project:advisory-campaign');
   assert.equal(ws.counts.messages, 1);
   assert.equal(ws.counts.calls, 1);
-  assert.equal(ws.counts.meetings, 1);
-  assert.equal(ws.counts.roles, 1);
+  assert.equal(ws.counts.meetings, undefined);
+  assert.equal(ws.counts.roles, undefined);
   assert.equal(ws.counts.contacts, 1);
-  assert.equal(ws.counts.total, 5);
+  assert.equal(ws.counts.total, 3);
 
   const personalWs = getProjectWorkspace(db, 'personal');
   assert.equal(personalWs.views.contacts.some(c => c.name === 'Maya Lin'), false);
@@ -65,7 +63,7 @@ test('workspace scopes all 5 sub-views (Messages, Calls, Meetings, Roles, Contac
   }
 });
 
-test('normalizeWorkspace migrates legacy 3-tab CRM files into pinned Personal workspace', () => {
+test('normalizeWorkspace migrates legacy CRM files into pinned Personal workspace', () => {
   const legacy = {
     people: [{ id: 'p9', name: 'Taylor', role: 'Engineer', group: 'Shortlist', connections: [] }],
     communication: [
@@ -79,13 +77,13 @@ test('normalizeWorkspace migrates legacy 3-tab CRM files into pinned Personal wo
   assert.equal(migrated.projects[0].id, 'personal');
   assert.equal(migrated.projects[0].pinned, true);
   assert.equal(migrated.messages.length, 1);
-  assert.equal(migrated.calls.length, 1);
-  assert.equal(migrated.meetings.length, 1);
-  assert.equal(migrated.roles.length, 1);
+  assert.equal(migrated.calls.length, 2);
+  assert.equal(migrated.meetings, undefined);
+  assert.equal(migrated.roles, undefined);
   assert.equal(migrated.contacts.length, 1);
 });
 
-test('Option A Input Engine routing produces clean trigger labels and resolves defaults', () => {
+test('Input Engine routing produces clean trigger labels and resolves defaults', () => {
   assert.equal(routingTriggerLabel({ auto: true }), 'Auto');
   assert.equal(routingTriggerLabel({ auto: false, mode: 'fast', node: null }), 'Fast');
   assert.equal(routingTriggerLabel({ auto: false, mode: 'think', node: null }), 'Think');
@@ -106,7 +104,7 @@ test('Option A Input Engine routing produces clean trigger labels and resolves d
   assert.equal(explicit.node, 'pc');
 });
 
-test('HTTP API serves project workspaces, scoped chats with scopeKey isolation, and Option A routing', async t => {
+test('HTTP API serves project workspaces, scoped chats with scopeKey isolation, and Input Engine routing', async t => {
   const dir = await mkdtemp(join(tmpdir(), 'people-network-http-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
 
@@ -124,11 +122,12 @@ test('HTTP API serves project workspaces, scoped chats with scopeKey isolation, 
   assert.equal(ws.scopeKey, 'project:product-roles');
   assert.ok(Array.isArray(ws.views.messages));
   assert.ok(Array.isArray(ws.views.calls));
-  assert.ok(Array.isArray(ws.views.meetings));
-  assert.ok(Array.isArray(ws.views.roles));
+  assert.equal(ws.views.meetings, undefined);
+  assert.equal(ws.views.roles, undefined);
+  assert.equal(ws.pulse.length, 3);
   assert.ok(Array.isArray(ws.views.contacts));
 
-  // Send a message in Personal scoped chat with Option A Think · PC routing
+  // Send a message in Personal scoped chat with Think · PC routing
   const sendPersonal = await fetch(`${base}/api/chat`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Chat-Scope': browserScope, 'X-Chat-Scope-Key': 'personal' },
@@ -188,4 +187,27 @@ test('frontend contains zero native window.confirm, window.alert, or window.prom
     const src = await readFile(resolve(rel), 'utf8');
     assert.equal(/\b(window\.)?(confirm|alert|prompt)\s*\(/.test(src), false, `${rel} should not call native browser dialogs`);
   }
+});
+
+test('workspace endpoint groups by company or sector, filters, and serves reply dossiers', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'people-network-groups-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const server = await createAppServer({ demo: true, dataDir: dir });
+  await new Promise(resolveListen => server.listen(0, '127.0.0.1', resolveListen));
+  t.after(() => new Promise(resolveClose => server.close(resolveClose)));
+  const base = `http://127.0.0.1:${server.address().port}`;
+
+  const byCompany = await (await fetch(`${base}/api/projects/personal/workspace?group=company`)).json();
+  assert.equal(byCompany.grouping, 'company');
+  assert.ok(byCompany.groups.messages.every(g => g.label && g.items.length));
+
+  const filtered = await (await fetch(`${base}/api/projects/personal/workspace?q=alex&sector=Design`)).json();
+  assert.ok(filtered.groups.messages[0].items.every(i => i.contact === 'Alex Rivera'));
+
+  const dossier = await (await fetch(`${base}/api/messages/msg-1/dossier`)).json();
+  assert.equal(dossier.company, 'Studio Loop');
+  assert.match(dossier.promised, /summary/i);
+  assert.equal((await fetch(`${base}/api/messages/nope/dossier`)).status, 404);
+  assert.equal((await fetch(`${base}/api/meetings`)).status, 404);
+  assert.equal((await fetch(`${base}/api/path?from=p1&to=p3`)).status, 404);
 });

@@ -189,7 +189,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 
 .subview-nav {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
   background: var(--bg-subtle);
   border: 1px solid var(--border);
@@ -275,14 +275,6 @@ input, select, textarea {
 .meta-pill { background: var(--bg-subtle); border-color: var(--border); color: var(--ink-muted); }
 .empty { font-size: 13.5px; padding: 14px 0; }
 
-.warm-path-box {
-  margin-top: 16px;
-  padding-top: 14px;
-  border-top: 1px solid var(--border);
-}
-.warm-path-copy { font-size: 13px; margin: 0 0 10px; }
-.path-result { font-size: 13.5px; font-weight: 600; color: var(--ink); margin: 10px 0 0; }
-
 /* Custom in-app modals */
 .app-modal {
   padding: 0;
@@ -312,4 +304,29 @@ footer { margin-top: 36px; text-align: center; color: var(--ink-muted); font-siz
   .subview-nav button { min-height: 40px; font-size: 12.5px; }
   .record-item { flex-direction: column; }
   .row { flex-wrap: wrap; }
+}
+
+/* Pulse summary, grouping toolbar and reply dossier */
+.pulse-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 14px 0 0; }
+.pulse-card { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-surface); padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; }
+.pulse-value { font-family: var(--font-serif); font-size: 24px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.pulse-label { font-size: 13px; font-weight: 600; }
+.pulse-note { font-size: 12px; color: var(--ink-muted); line-height: 1.4; }
+.view-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+.view-toolbar .filter { flex: 1 1 200px; margin-bottom: 0; }
+.view-toolbar select { flex: 0 1 170px; height: 36px; font-size: 13px; }
+.seg { display: inline-flex; background: var(--bg-subtle); border: 1px solid var(--border); border-radius: 999px; padding: 3px; gap: 2px; }
+.seg-btn { border: 0; background: transparent; border-radius: 999px; padding: 5px 14px; font-size: 13px; font-weight: 500; color: var(--ink-secondary); min-height: 0; }
+.seg-btn.active { background: var(--accent); color: #fff; }
+.group-block + .group-block { margin-top: 12px; }
+.group-head { margin: 0 0 4px; font-size: 12.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-secondary); display: flex; align-items: center; gap: 8px; }
+.group-count { font-size: 11px; padding: 1px 7px; border-radius: 999px; background: var(--accent-soft); color: var(--ink-secondary); }
+.dossier { margin: 8px 0 0; display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--accent-border); background: var(--bg-subtle); border-radius: var(--radius-sm); font-size: 13px; }
+.dossier div { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 8px; }
+.dossier dt { font-weight: 600; color: var(--ink-secondary); }
+.dossier dd { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 767px) {
+  .pulse-cards { grid-template-columns: 1fr; }
+  .view-toolbar select { flex: 1 1 100%; }
+  .dossier div { grid-template-columns: 1fr; gap: 0; }
 }

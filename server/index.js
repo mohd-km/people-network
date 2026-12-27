@@ -3,9 +3,10 @@ import { readFile, writeFile, mkdir, rename } from 'node:fs/promises';
 import { resolve, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chatRoutes } from './chat.js';
-import { prepare, warmPath } from './engine.js';
+import { prepare } from './engine.js';
 import {
   SUB_VIEWS,
+  getReplyDossier,
   addRecord,
   createEmptyData,
   createProject,
@@ -110,7 +111,12 @@ export async function createAppServer({ demo = false, dataDir = resolve('data'),
 
         const wsMatch = u.pathname.match(/^\/api\/projects\/([\w-]+)\/workspace$/);
         if (req.method === 'GET' && wsMatch) {
-          const workspace = getProjectWorkspace(db, wsMatch[1]);
+          const workspace = getProjectWorkspace(db, wsMatch[1], {
+            group: u.searchParams.get('group'),
+            q: u.searchParams.get('q'),
+            company: u.searchParams.get('company'),
+            sector: u.searchParams.get('sector')
+          });
           if (!workspace) return json(res, 404, { error: 'Project not found.' });
           return json(res, 200, workspace);
         }
@@ -126,15 +132,6 @@ export async function createAppServer({ demo = false, dataDir = resolve('data'),
           return json(res, 200, result);
         }
 
-        if (req.method === 'GET' && u.pathname === '/api/path') {
-          const projectId = u.searchParams.get('projectId');
-          const pool = projectId && projectId !== 'all'
-            ? db.contacts.filter(c => c.projectId === projectId)
-            : db.contacts;
-          const path = warmPath(pool.length ? pool : db.contacts, u.searchParams.get('from'), u.searchParams.get('to'));
-          return json(res, 200, { path });
-        }
-
         if (req.method === 'POST' && u.pathname === '/api/prepare') {
           const b = await readBody(req);
           if (typeof b.text !== 'string' || b.text.length > 20000) {
@@ -143,7 +140,12 @@ export async function createAppServer({ demo = false, dataDir = resolve('data'),
           return json(res, 200, await prepare(b.text));
         }
 
-        const viewMatch = u.pathname.match(/^\/api\/(messages|calls|meetings|roles|contacts)(?:\/([\w-]+))?$/);
+        const dossierMatch = u.pathname.match(/^\/api\/messages\/([\w-]+)\/dossier$/);
+        if (req.method === 'GET' && dossierMatch) {
+          return json(res, 200, getReplyDossier(db, dossierMatch[1]));
+        }
+
+        const viewMatch = u.pathname.match(/^\/api\/(messages|calls|contacts)(?:\/([\w-]+))?$/);
         if (viewMatch) {
           const view = viewMatch[1];
           const id = viewMatch[2];
