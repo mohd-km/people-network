@@ -1,25 +1,29 @@
 import { createChat, formatRouteLabel } from './chat.js';
+import { distinctValues, filterItems, groupItems, normalizeGrouping, normalizeView, pulseSummary, replyDossier } from './network-view.js?v=20261227';
 
 // Personal Network and People Graph: 100% browser-side project-centric interactive showcase
 const state = {
   activeProjectId: 'personal',
   activeView: 'messages',
-  pathFrom: 'mohammed',
-  pathTo: 'rohan',
+  grouping: 'all',
+  query: '',
+  company: '',
+  sector: '',
+  openDossier: '',
   projects: [
     {
       id: 'personal',
       slug: 'personal',
       title: 'Personal',
       pinned: true,
-      summary: 'Everyday circles, mentors, coffee catch-ups, and warm introduction paths.',
+      summary: 'Everyday circles, mentors, friends and coffee catch-ups.',
     },
     {
       id: 'proj-ai-roles',
       slug: 'ai-systems-roles',
       title: 'AI Systems Roles',
       pinned: false,
-      summary: 'Founding and staff applied AI systems roles explored through trusted bridges.',
+      summary: 'Founding and staff applied AI systems roles explored through trusted conversations.',
     },
     {
       id: 'proj-collabs',
@@ -110,100 +114,6 @@ const state = {
       done: false,
     },
   ],
-  meetings: [
-    {
-      id: 'mt1',
-      projectId: 'personal',
-      name: 'Rohan Mehta',
-      role: 'Staff Engineer, Payments',
-      date: 'Next Tue, 18:00 IST',
-      pillClass: 'badge-emerald',
-      context: 'Coffee near Indiranagar to compare notes on local-first developer tools.',
-      done: false,
-    },
-    {
-      id: 'mt2',
-      projectId: 'proj-advisory',
-      name: 'Nadia Patel',
-      role: 'Partner, Seed Fund',
-      date: 'Last Week',
-      pillClass: 'badge-amber',
-      context: 'Brief panel Q&A after the builder meetup; Meera offered to connect us.',
-      done: true,
-    },
-    {
-      id: 'mt3',
-      projectId: 'proj-collabs',
-      name: 'Dr. Vikram Sen',
-      role: 'Research Lab Director',
-      date: 'Next Fri, 11:00 IST',
-      pillClass: 'badge-sky',
-      context: 'Working session on the open handoff benchmark schema.',
-      done: false,
-    },
-  ],
-  roles: [
-    {
-      id: 'o1',
-      projectId: 'proj-ai-roles',
-      category: 'Roles',
-      title: 'Founding AI Systems Engineer',
-      org: 'Fieldwork Labs',
-      stage: 'Warm Intro',
-      bridge: 'Bridge: Meera Nair',
-      detail: 'Small team building offline-first field agents. Exploring scope for a 3-month architecture sprint.',
-    },
-    {
-      id: 'o2',
-      projectId: 'proj-ai-roles',
-      category: 'Roles',
-      title: 'Staff Applied AI Architect',
-      org: 'FinGrid Core',
-      stage: 'Active Chat',
-      bridge: 'Bridge: Ananya Rao',
-      detail: 'Second technical conversation scheduled next week focusing on reliability and approval gates.',
-    },
-    {
-      id: 'o3',
-      projectId: 'proj-collabs',
-      category: 'Collaborations',
-      title: 'Open Benchmark for Agent Handoffs',
-      org: 'IITB Systems Group',
-      stage: 'Active Chat',
-      bridge: 'Bridge: Dr. Vikram Sen',
-      detail: 'Co-authoring a lightweight reproducible test suite for cross-model task continuation.',
-    },
-    {
-      id: 'o4',
-      projectId: 'proj-collabs',
-      category: 'Collaborations',
-      title: 'Civic Voice Accessibility Pilot',
-      org: 'CivicTech India',
-      stage: 'Researching',
-      bridge: 'Bridge: Zoya Khan',
-      detail: 'Reviewing latency and privacy requirements for regional language voice intake.',
-    },
-    {
-      id: 'o5',
-      projectId: 'personal',
-      category: 'Watchlist',
-      title: 'Developer Tools Fellowship',
-      org: 'Indus Open Grants',
-      stage: 'Next Quarter',
-      bridge: 'Bridge: Rohan Mehta',
-      detail: 'Applications open in February; good fit for the open-source Personal Stack repos.',
-    },
-    {
-      id: 'o6',
-      projectId: 'proj-advisory',
-      category: 'Watchlist',
-      title: 'Enterprise Memory Advisory',
-      org: 'Northstar Ventures',
-      stage: 'Researching',
-      bridge: 'Bridge: Nadia Patel',
-      detail: 'Early note on how mid-sized teams adopt local-first agent workflows.',
-    },
-  ],
   contacts: [
     { id: 'mohammed', projectId: 'personal', name: 'Mohammed (You)', role: 'Builder & Systems Architect', circle: 'Shortlist', city: 'Bengaluru', last: 'Today', x: 90, y: 160 },
     { id: 'ananya', projectId: 'proj-ai-roles', name: 'Ananya Rao', role: 'Product Lead, FinGrid', circle: 'Product & AI Builders', city: 'Bengaluru', last: '2d ago', x: 225, y: 75 },
@@ -214,32 +124,30 @@ const state = {
     { id: 'rohan', projectId: 'personal', name: 'Rohan Mehta', role: 'Staff Engineer, Payments', circle: 'Product & AI Builders', city: 'Bengaluru', last: '3w ago', x: 545, y: 105 },
     { id: 'nadia', projectId: 'proj-advisory', name: 'Nadia Patel', role: 'Partner, Seed Fund', circle: 'Founders & Operators', city: 'Mumbai', last: '1m ago', x: 545, y: 225 },
   ],
-  edges: [
-    { from: 'mohammed', to: 'ananya', why: 'Former hackathon teammates' },
-    { from: 'mohammed', to: 'vikram', why: 'IIT Bombay research alumni' },
-    { from: 'mohammed', to: 'meera', why: 'Bengaluru builder roundtable' },
-    { from: 'ananya', to: 'karthik', why: 'Worked together at CloudScale' },
-    { from: 'vikram', to: 'karthik', why: 'Co-advised two systems theses' },
-    { from: 'vikram', to: 'zoya', why: 'Joint policy working group' },
-    { from: 'meera', to: 'zoya', why: 'University debate circle' },
-    { from: 'meera', to: 'nadia', why: 'Seed investor and advisor' },
-    { from: 'karthik', to: 'rohan', why: 'Open-source maintainers' },
-    { from: 'zoya', to: 'nadia', why: 'Annual tech policy panel' },
-    { from: 'rohan', to: 'nadia', why: 'Angel syndicate co-investors' },
-  ],
 };
+
+const ORGANISATIONS = {
+  'Ananya Rao': ['FinGrid', 'Fintech'],
+  'Meera Nair': ['Fieldwork', 'Field Operations'],
+  'Dr. Vikram Sen': ['Applied Systems Lab', 'Research'],
+  'Zoya Khan': ['CivicTech', 'Public Policy'],
+  'Rohan Mehta': ['Paylane', 'Fintech'],
+  'Karthik Iyer': ['CloudScale', 'Infrastructure'],
+  'Nadia Patel': ['Northstar Seed Fund', 'Venture'],
+  'Mohammed (You)': ['Independent', 'Software'],
+};
+for (const list of [state.messages, state.calls, state.contacts]) {
+  for (const item of list) {
+    const [company, sector] = ORGANISATIONS[item.name] || ['Independent', 'Other'];
+    item.company = company;
+    item.sector = sector;
+  }
+}
 
 const notePresets = {
   ananya: `Met Ananya at Third Wave. FinGrid is struggling with agent approvals timing out when engineers are away from laptops. She asked how my local-first queue handles retries without duplicate sends. Next: send her the 2-paragraph architecture note by Thursday.`,
   vikram: `Call with Dr. Vikram Sen. Lab is benchmarking 3 open models on long-horizon coding tasks. They need cleaner failure logs between model handoffs. Next: share the redacted trace schema before Friday's call.`,
   meera: `Quick catch-up with Meera before her Munich trip. Fieldwork needs a reliable way for field staff to log voice notes offline and sync later. She offered to introduce me to Nadia Patel. Next: ping her on Monday after she lands.`,
-};
-
-const stageStyleMap = {
-  'Warm Intro': 'stage-violet',
-  'Active Chat': 'stage-emerald',
-  'Researching': 'stage-sky',
-  'Next Quarter': 'stage-amber',
 };
 
 const CHAT_STORAGE_PREFIX = 'people-network-demo-chat-v3::';
@@ -274,7 +182,7 @@ function activeProject() {
 
 function projectItems(view, projectId) {
   if (view === 'contacts') {
-    return state.contacts.filter((c) => c.id !== 'mohammed' && (projectId === 'personal' ? c.projectId === 'personal' : c.projectId === projectId));
+    return state.contacts.filter((c) => c.id !== 'mohammed' && c.projectId === projectId);
   }
   return (state[view] || []).filter((item) => item.projectId === projectId);
 }
@@ -313,7 +221,7 @@ function openNewProjectModal() {
     dialog.innerHTML = `
       <form class="showcase-modal-card">
         <h3>New campaign workspace</h3>
-        <p class="showcase-modal-copy">Creates a dedicated project card with its own 5 sub-views and isolated chat history.</p>
+        <p class="showcase-modal-copy">Creates a dedicated project card with its own three rows and isolated chat history.</p>
         <div class="showcase-modal-fields">
           <div>
             <label class="field-label" for="new-proj-title">Campaign or project title</label>
@@ -448,8 +356,6 @@ function renderProjectCards() {
       const total =
         projectItems('messages', proj.id).length +
         projectItems('calls', proj.id).length +
-        projectItems('meetings', proj.id).length +
-        projectItems('roles', proj.id).length +
         projectItems('contacts', proj.id).length;
       const active = proj.id === state.activeProjectId;
       return `
@@ -486,22 +392,90 @@ function renderActiveProjectBar() {
     </div>
   `;
 
-  ['messages', 'calls', 'meetings', 'roles', 'contacts'].forEach((view) => {
+  ['messages', 'calls', 'contacts'].forEach((view) => {
     document.getElementById(`badge-${view}`).textContent = String(projectItems(view, proj.id).length);
   });
 }
 
+function renderPulse() {
+  const proj = activeProject();
+  const cards = pulseSummary({
+    messages: projectItems('messages', proj.id),
+    calls: projectItems('calls', proj.id),
+    contacts: projectItems('contacts', proj.id),
+  });
+  document.getElementById('pulse-cards').innerHTML = cards
+    .map(
+      (card) => `
+      <div class="pulse-card" data-pulse="${esc(card.id)}">
+        <div class="pulse-value">${card.value}</div>
+        <div class="pulse-label">${esc(card.label)}</div>
+        <div class="pulse-note">${esc(card.note)}</div>
+      </div>`
+    )
+    .join('');
+}
+
+function renderToolbar() {
+  const proj = activeProject();
+  const pool = projectItems(state.activeView, proj.id);
+  const fill = (id, field, label) => {
+    const select = document.getElementById(id);
+    const values = distinctValues(pool, field);
+    if (state[field] && !values.includes(state[field])) state[field] = '';
+    select.innerHTML = `<option value="">${label}</option>` + values.map((v) => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
+    select.value = state[field];
+  };
+  fill('filter-company', 'company', 'All companies');
+  fill('filter-sector', 'sector', 'All sectors');
+  document.getElementById('filter-search').value = state.query;
+  document.querySelectorAll('[data-grouping]').forEach((btn) => {
+    const active = btn.dataset.grouping === state.grouping;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-pressed', String(active));
+  });
+}
+
+function visibleItems(viewKey) {
+  const proj = activeProject();
+  return filterItems(projectItems(viewKey, proj.id), { query: state.query, company: state.company, sector: state.sector });
+}
+
+function groupedHtml(viewKey, renderItem) {
+  const proj = activeProject();
+  const groups = groupItems(visibleItems(viewKey), state.grouping);
+  if (!groups.length) {
+    return `<div class="empty-state">No ${viewKey} match in ${esc(proj.title)}. Clear the search or filters to see everything.</div>`;
+  }
+  return groups
+    .map(
+      (group) => `
+      <section class="group-block" aria-label="${esc(group.label)}">
+        ${state.grouping === 'all' ? '' : `<h4 class="group-head">${esc(group.label)} <span class="group-count">${group.items.length}</span></h4>`}
+        <div class="group-items">${group.items.map(renderItem).join('')}</div>
+      </section>`
+    )
+    .join('');
+}
+
 function renderCommList(viewKey) {
   const proj = activeProject();
-  const items = projectItems(viewKey, proj.id);
   const container = document.getElementById(`list-${viewKey}`);
-  if (!items.length) {
-    container.innerHTML = `<div class="empty-state">No ${viewKey} in ${esc(proj.title)} yet.</div>`;
-    return;
-  }
-  container.innerHTML = items
-    .map(
-      (item) => `
+  container.innerHTML = groupedHtml(viewKey, (item) => {
+    const dossier = viewKey === 'messages' && state.openDossier === item.id
+      ? (() => {
+          const d = replyDossier(item, { calls: projectItems('calls', proj.id), contacts: state.contacts });
+          return `
+          <dl class="dossier" aria-label="Reply dossier for ${esc(item.name)}">
+            <div><dt>Who</dt><dd>${esc(d.who)}</dd></div>
+            <div><dt>Organisation</dt><dd>${esc(d.company)} · ${esc(d.sector)}</dd></div>
+            <div><dt>Last contact</dt><dd>${esc(d.lastContact)}</dd></div>
+            <div><dt>Last call</dt><dd>${esc(d.lastCall)}</dd></div>
+            <div><dt>What was promised</dt><dd>${esc(d.promised)}</dd></div>
+          </dl>`;
+        })()
+      : '';
+    return `
       <div class="comm-item ${item.done ? 'is-done' : ''}">
         <div class="comm-item-top">
           <div>
@@ -513,65 +487,21 @@ function renderCommList(viewKey) {
           </span>
         </div>
         <p class="comm-context">${esc(item.context)}</p>
+        ${dossier}
         <div class="comm-item-actions">
-          <span class="comm-date">${esc(item.date)}</span>
+          <span class="comm-date">${esc(item.company)} · ${esc(item.sector)}</span>
+          ${viewKey === 'messages' ? `<button type="button" class="mini-btn" data-toggle-dossier="${esc(item.id)}" aria-expanded="${state.openDossier === item.id}">${state.openDossier === item.id ? 'Hide dossier' : 'Reply dossier'}</button>` : ''}
           <button type="button" class="mini-btn ${item.done ? '' : 'mini-btn-accent'}" data-toggle-done="${viewKey}:${esc(item.id)}">
             ${item.done ? 'Reopen' : 'Mark done'}
           </button>
         </div>
-      </div>
-    `
-    )
-    .join('');
-}
-
-function renderRoles() {
-  const proj = activeProject();
-  const items = projectItems('roles', proj.id);
-  const grid = document.getElementById('list-roles');
-  if (!items.length) {
-    grid.innerHTML = `<div class="empty-state">No roles or opportunities tracked in ${esc(proj.title)} yet.</div>`;
-    return;
-  }
-  grid.innerHTML = items
-    .map(
-      (opp) => `
-      <article class="opp-card">
-        <div>
-          <div class="opp-card-head">
-            <div>
-              <h3 class="opp-title">${esc(opp.title)}</h3>
-              <div class="opp-org">${esc(opp.org)} · ${esc(opp.category)}</div>
-            </div>
-            <span class="stage-pill ${stageStyleMap[opp.stage] || 'stage-sky'}">${esc(opp.stage)}</span>
-          </div>
-          <p class="opp-detail" style="margin-top:10px;">${esc(opp.detail)}</p>
-        </div>
-        <div class="opp-footer">
-          <span class="opp-bridge">${esc(opp.bridge)}</span>
-          <select class="stage-select" aria-label="Change stage for ${esc(opp.title)}" data-opp-stage="${esc(opp.id)}">
-            ${Object.keys(stageStyleMap)
-              .map((st) => `<option value="${st}" ${st === opp.stage ? 'selected' : ''}>${st}</option>`)
-              .join('')}
-          </select>
-        </div>
-      </article>
-    `
-    )
-    .join('');
+      </div>`;
+  });
 }
 
 function renderContacts() {
-  const proj = activeProject();
-  const items = projectItems('contacts', proj.id);
   const grid = document.getElementById('list-contacts');
-  if (!items.length) {
-    grid.innerHTML = `<div class="empty-state">No contacts assigned to ${esc(proj.title)} yet. Use the warm-path graph below to trace across all circles.</div>`;
-    return;
-  }
-  grid.innerHTML = items
-    .map(
-      (c) => `
+  grid.innerHTML = groupedHtml('contacts', (c) => `
       <div class="person-card">
         <div>
           <div class="person-name">${esc(c.name)}</div>
@@ -581,146 +511,9 @@ function renderContacts() {
           </div>
         </div>
         <div class="person-meta">
-          <span>${esc(c.city)} · ${esc(c.last)}</span>
-          <button type="button" class="mini-btn mini-btn-accent" data-set-target="${esc(c.id)}">Trace path</button>
+          <span>${esc(c.company)} · ${esc(c.city)} · ${esc(c.last)}</span>
         </div>
-      </div>
-    `
-    )
-    .join('');
-}
-
-function findShortestPath(startId, targetId) {
-  if (startId === targetId) return [startId];
-  const adj = new Map();
-  state.contacts.forEach((c) => adj.set(c.id, []));
-  state.edges.forEach((e) => {
-    adj.get(e.from).push(e.to);
-    adj.get(e.to).push(e.from);
-  });
-
-  const queue = [[startId]];
-  const visited = new Set([startId]);
-  while (queue.length > 0) {
-    const path = queue.shift();
-    const last = path[path.length - 1];
-    for (const neighbor of adj.get(last) || []) {
-      if (neighbor === targetId) return [...path, neighbor];
-      if (!visited.has(neighbor)) {
-        visited.add(neighbor);
-        queue.push([...path, neighbor]);
-      }
-    }
-  }
-  return [];
-}
-
-function getEdgeWhy(a, b) {
-  const found = state.edges.find((e) => (e.from === a && e.to === b) || (e.from === b && e.to === a));
-  return found ? found.why : 'Shared circle';
-}
-
-function renderWarmGraph() {
-  const svg = document.getElementById('warm-path-svg');
-  const path = findShortestPath(state.pathFrom, state.pathTo);
-  const pathNodes = new Set(path);
-  const pathEdgeKeys = new Set();
-  for (let i = 0; i < path.length - 1; i += 1) {
-    pathEdgeKeys.add(`${path[i]}:${path[i + 1]}`);
-    pathEdgeKeys.add(`${path[i + 1]}:${path[i]}`);
-  }
-
-  const byId = new Map(state.contacts.map((c) => [c.id, c]));
-
-  const edgesSvg = state.edges
-    .map((e) => {
-      const a = byId.get(e.from);
-      const b = byId.get(e.to);
-      const active = pathEdgeKeys.has(`${e.from}:${e.to}`);
-      return `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${active ? '#7c3aed' : '#d4d4d8'}" stroke-width="${active ? '3.5' : '1.6'}" stroke-dasharray="${active ? 'none' : '4 4'}" />`;
-    })
-    .join('');
-
-  const nodesSvg = state.contacts
-    .map((c) => {
-      const isStart = c.id === state.pathFrom;
-      const isTarget = c.id === state.pathTo;
-      const inPath = pathNodes.has(c.id);
-      let fill = '#ffffff';
-      let stroke = '#9ca3af';
-      let textFill = '#111111';
-      if (isStart) {
-        fill = '#7c3aed';
-        stroke = '#5b21b6';
-        textFill = '#ffffff';
-      } else if (isTarget) {
-        fill = '#059669';
-        stroke = '#047857';
-        textFill = '#ffffff';
-      } else if (inPath) {
-        fill = '#f5f3ff';
-        stroke = '#7c3aed';
-        textFill = '#5b21b6';
-      }
-
-      const shortName = c.name.split(' ')[0] === 'Dr.' ? 'Dr. Vikram' : c.name.split(' ')[0];
-      return `
-        <g class="graph-node" data-node-id="${c.id}">
-          <circle cx="${c.x}" cy="${c.y}" r="${inPath ? 24 : 20}" fill="${fill}" stroke="${stroke}" stroke-width="${inPath ? 3 : 1.8}" />
-          <text x="${c.x}" y="${c.y + 4}" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="600" fill="${textFill}">${shortName}</text>
-          <text x="${c.x}" y="${c.y + 39}" text-anchor="middle" font-family="Inter, sans-serif" font-size="10.5" fill="#4b5563">${c.circle === 'Shortlist' ? 'Owner' : c.circle.split(' ')[0]}</text>
-        </g>
-      `;
-    })
-    .join('');
-
-  svg.innerHTML = `${edgesSvg}${nodesSvg}`;
-
-  const summaryEl = document.getElementById('path-summary');
-  if (path.length <= 1) {
-    summaryEl.innerHTML = `
-      <span class="badge badge-amber">Same contact</span>
-      <h3 class="path-hops-title">Select two different contacts</h3>
-      <p class="path-note">Pick a start person and a target person to trace the shortest warm introduction path across your circles.</p>
-    `;
-    return;
-  }
-
-  const hops = path.length - 1;
-  const stepsHtml = path
-    .map((id, idx) => {
-      const c = byId.get(id);
-      const bridgeReason = idx < path.length - 1 ? `<div style="font-size:11.5px;color:#6b7280;margin-left:30px;">via ${getEdgeWhy(id, path[idx + 1])}</div>` : '';
-      return `
-        <div>
-          <div class="path-step">
-            <span class="path-step-num">${idx + 1}</span>
-            <span>${esc(c.name)}</span>
-          </div>
-          ${bridgeReason}
-        </div>
-      `;
-    })
-    .join('');
-
-  summaryEl.innerHTML = `
-    <div>
-      <span class="badge badge-emerald">${hops} ${hops === 1 ? 'hop' : 'hops'} warm path</span>
-      <h3 class="path-hops-title" style="margin-top:8px;">${esc(byId.get(path[0]).name)} to ${esc(byId.get(path[path.length - 1]).name)}</h3>
-    </div>
-    <div class="path-chain">${stepsHtml}</div>
-    <p class="path-note">Ask ${esc(byId.get(path[1]).name)} for a short 1-to-1 context note before reaching out.</p>
-  `;
-}
-
-function populateGraphSelects() {
-  const fromSelect = document.getElementById('path-from');
-  const toSelect = document.getElementById('path-to');
-  const opts = state.contacts.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
-  fromSelect.innerHTML = opts;
-  toSelect.innerHTML = opts;
-  fromSelect.value = state.pathFrom;
-  toSelect.value = state.pathTo;
+      </div>`);
 }
 
 function syncSubView() {
@@ -732,18 +525,19 @@ function syncSubView() {
   document.querySelectorAll('.subview-column .tab-panel').forEach((panel) => {
     panel.classList.toggle('is-active', panel.id === `panel-${state.activeView}`);
   });
-  document.getElementById('warm-path-workbench').hidden = state.activeView !== 'contacts';
   renderActiveProjectBar();
 }
 
 function renderWorkspace() {
   const proj = activeProject();
+  state.grouping = normalizeGrouping(state.grouping);
+  state.activeView = normalizeView(state.activeView);
   renderProjectCards();
   renderActiveProjectBar();
+  renderPulse();
+  renderToolbar();
   renderCommList('messages');
   renderCommList('calls');
-  renderCommList('meetings');
-  renderRoles();
   renderContacts();
   syncSubView();
   if (chatInstance) {
@@ -769,8 +563,6 @@ function init() {
   document.getElementById('prototype-chat').append(chatInstance);
   chatInstance.querySelector('textarea').value = notePresets.ananya;
 
-  populateGraphSelects();
-  renderWarmGraph();
   renderWorkspace();
 
   // Select project card
@@ -813,7 +605,7 @@ function init() {
     });
     if (!ok) return;
     state.projects = state.projects.filter((p) => p.id !== proj.id);
-    ['messages', 'calls', 'meetings', 'roles'].forEach((k) => {
+    ['messages', 'calls', 'contacts'].forEach((k) => {
       state[k] = state[k].filter((item) => item.projectId !== proj.id);
     });
     sessionStorage.removeItem(CHAT_STORAGE_PREFIX + scopeKeyFor(proj));
@@ -821,15 +613,16 @@ function init() {
     renderWorkspace();
   });
 
-  // 5 sub-view tabs
+  // Row tabs
   document.querySelectorAll('.app-tabs-5 .app-tab').forEach((btn) => {
     btn.addEventListener('click', () => {
-      state.activeView = btn.dataset.view;
+      state.activeView = normalizeView(btn.dataset.view);
+      renderToolbar();
       syncSubView();
     });
   });
 
-  // Mark done / reopen in messages, calls, meetings
+  // Mark done / reopen in messages and calls
   document.querySelector('.subview-column').addEventListener('click', (e) => {
     const toggleBtn = e.target.closest('[data-toggle-done]');
     if (toggleBtn) {
@@ -841,26 +634,34 @@ function init() {
       }
       return;
     }
-    const targetBtn = e.target.closest('[data-set-target]');
-    if (targetBtn) {
-      state.pathFrom = 'mohammed';
-      state.pathTo = targetBtn.dataset.setTarget;
-      document.getElementById('path-from').value = state.pathFrom;
-      document.getElementById('path-to').value = state.pathTo;
-      renderWarmGraph();
-      document.getElementById('warm-path-workbench').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    const dossierBtn = e.target.closest('[data-toggle-dossier]');
+    if (dossierBtn) {
+      const id = dossierBtn.dataset.toggleDossier;
+      state.openDossier = state.openDossier === id ? '' : id;
+      renderCommList('messages');
     }
   });
 
-  // Role stage change
-  document.getElementById('list-roles').addEventListener('change', (e) => {
-    const sel = e.target.closest('[data-opp-stage]');
-    if (!sel) return;
-    const opp = state.roles.find((o) => o.id === sel.dataset.oppStage);
-    if (opp) {
-      opp.stage = sel.value;
-      renderRoles();
-    }
+  // Grouping, search and filters
+  document.querySelectorAll('[data-grouping]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.grouping = normalizeGrouping(btn.dataset.grouping);
+      renderWorkspace();
+    });
+  });
+  document.getElementById('filter-search').addEventListener('input', (e) => {
+    state.query = e.target.value;
+    renderCommList('messages');
+    renderCommList('calls');
+    renderContacts();
+  });
+  document.getElementById('filter-company').addEventListener('change', (e) => {
+    state.company = e.target.value;
+    renderWorkspace();
+  });
+  document.getElementById('filter-sector').addEventListener('change', (e) => {
+    state.sector = e.target.value;
+    renderWorkspace();
   });
 
   // Sample presets
@@ -873,37 +674,7 @@ function init() {
     });
   });
 
-  // Warm-path graph controls
-  document.getElementById('path-from').addEventListener('change', (e) => {
-    state.pathFrom = e.target.value;
-    renderWarmGraph();
-  });
-  document.getElementById('path-to').addEventListener('change', (e) => {
-    state.pathTo = e.target.value;
-    renderWarmGraph();
-  });
-  document.querySelectorAll('[data-pair]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const [from, to] = btn.dataset.pair.split(':');
-      state.pathFrom = from;
-      state.pathTo = to;
-      document.getElementById('path-from').value = from;
-      document.getElementById('path-to').value = to;
-      renderWarmGraph();
-    });
-  });
-  document.getElementById('warm-path-svg').addEventListener('click', (e) => {
-    const node = e.target.closest('[data-node-id]');
-    if (!node) return;
-    const id = node.getAttribute('data-node-id');
-    if (id && id !== state.pathFrom) {
-      state.pathTo = id;
-      document.getElementById('path-to').value = id;
-      renderWarmGraph();
-    }
-  });
-
-  // Mobile horizontal swipe between 5 sub-views
+  // Mobile horizontal swipe between the three rows
   const appShell = document.querySelector('.app-shell');
   if (appShell) {
     const interactiveSel = 'input, textarea, select, button, a, label, audio, video, iframe, [contenteditable]:not([contenteditable="false"]), [role="slider"]';

@@ -1,6 +1,6 @@
 # Personal Network and People Graph
 
-A project-centric relationship workspace to manage your pinned Personal network and focused campaigns across Messages, Calls, Meetings, Roles, and Contacts, with isolated scoped chats and warm-introduction path finding.
+A project-centric relationship workspace for your pinned Personal network and focused campaigns. Every project has three rows (Messages, Calls and Contacts), grouped by company or sector, with searchable filters, reply dossiers, a three-card Pulse summary and an isolated chat.
 
 The standalone edition grew out of the relationship workspace in the [Digital Brain Architecture](https://brain.mohammed-km.in).
 
@@ -27,13 +27,15 @@ npm test
 ## Project-Centric Relationship Workspace
 
 - **Pinned Personal workspace and campaign cards:** Start from an overview of your pinned `Personal` workspace plus any campaign or project cards (such as role searches, workshops, or collaborations). Create, edit, or delete campaign cards with custom in-app modals; the pinned `Personal` workspace stays protected.
-- **Five scoped sub-views per project:** Opening any project card scopes the workspace to five dedicated views: **Messages**, **Calls**, **Meetings**, **Roles**, and **Contacts** (including CSV import and the shortest warm-path finder). On mobile, swipe horizontally to switch sub-views.
+- **Three rows per project:** Opening any project card scopes the workspace to **Messages**, **Calls** and **Contacts** (with CSV import). Switch the grouping between **All**, **Company** and **Sector**, then search or filter by company and sector. On mobile, swipe horizontally between rows.
+- **Reply dossiers:** Open a dossier on any message to see who the person is, their organisation, the last contact, the last call and what was promised, before you answer. The same data is served at `GET /api/messages/:id/dossier`.
+- **Pulse summary:** Three cards show replies waiting, calls ahead and organisations involved for the active project.
 - **First-class scoped chats (`scopeKey`):** Every project owns an isolated chat history keyed by `scopeKey` (`personal` or `project:<slug>`). Clearing history removes only the active project's thread while keeping other projects and CRM records intact.
-- **Option A Input Engine routing:** The chat composer defaults to **Auto** and offers 2-tap opt-in overrides for **Mode** (`Fast` | `Think`) and **Node** (`Cloud` | `PC`), showing clean trigger labels (`Auto`, `Fast`, `Think`, `PC`, `Think · PC`).
+- **Input Engine routing:** The chat composer defaults to **Auto** and offers 2-tap opt-in overrides for **Mode** (`Fast` | `Think`) and **Node** (`Cloud` | `PC`), showing clean trigger labels (`Auto`, `Fast`, `Think`, `PC`, `Think · PC`).
 - **Full chat controls:** Open full-screen **History**, **Reply** to quote a specific branch, **Edit** sent messages in place, attach up to 5 files (`.txt`, `.md`, `.csv`, `.json` included in prompts; PDFs and images attached as metadata), and run **Diagnose** before **Retry** on delivery errors.
 - **Custom in-app modals:** All confirmations, forms, and notices run in accessible in-app `<dialog>` modals with zero native browser `confirm`, `alert`, or `prompt` popups.
 
-Direct links work with `#<project-slug>/<sub-view>` (for example `#personal/contacts` or `#product-roles/roles`) or `?project=personal&view=messages`.
+Direct links work with `#<project-slug>/<row>` (for example `#personal/contacts`) or `?project=personal&view=messages`. The workspace API accepts `?group=company|sector`, `q`, `company` and `sector` query parameters.
 
 ## Interconnections
 
@@ -41,14 +43,14 @@ Direct links work with `#<project-slug>/<sub-view>` (for example `#personal/cont
 
 | Connected Tool | Live Showcase | Open-Source Repo | How it connects to `people-network` |
 |---|---|---|---|
-| **Input Engine** | [input.mohammed-km.in](https://input.mohammed-km.in) | [mohd-km/input-engine](https://github.com/mohd-km/input-engine) | Shares Option A composer conventions (`Auto`, `Fast` \| `Think`, `Cloud` \| `PC`), scoped `scopeKey` chat threads, quoted replies, attachments, and Diagnose-first retry. |
+| **Input Engine** | [input.mohammed-km.in](https://input.mohammed-km.in) | [mohd-km/input-engine](https://github.com/mohd-km/input-engine) | Shares the same composer conventions (`Auto`, `Fast` \| `Think`, `Cloud` \| `PC`), scoped `scopeKey` chat threads, quoted replies, attachments, and Diagnose-first retry. |
 | **Memory Hub** | [hub.mohammed-km.in](https://hub.mohammed-km.in) | [mohd-km/memory-hub](https://github.com/mohd-km/memory-hub) | A host adapter can share selected project follow-ups with Memory Hub. |
 | **Voice Agent Bridge** | [call.mohammed-km.in](https://call.mohammed-km.in) | [mohd-km/voice-agent-bridge](https://github.com/mohd-km/voice-agent-bridge) | A trusted host adapter can post selected call summaries to the project’s **Calls** API. |
 | **Discord Agent** | [discord.mohammed-km.in](https://discord.mohammed-km.in) | [mohd-km/discord-agent](https://github.com/mohd-km/discord-agent) | A trusted host adapter can mirror a selected summary to a configured Discord project room. |
 
 ### How to connect them
 
-1. **Shared data and API:** Implement a trusted adapter against People Network’s local HTTP API (`/api/projects`, `/api/projects/:id/workspace`, `/api/messages`, `/api/calls`, `/api/meetings`, `/api/roles`, `/api/contacts`, and `/api/chat` with `X-Chat-Scope-Key`).
+1. **Shared data and API:** Implement a trusted adapter against People Network’s local HTTP API (`/api/projects`, `/api/projects/:id/workspace`, `/api/messages`, `/api/messages/:id/dossier`, `/api/calls`, `/api/contacts`, and `/api/chat` with `X-Chat-Scope-Key`).
 2. **Shared providers and compute nodes:** Configure `PROVIDER_ORDER` and `NODES_CONFIG` for People Network’s own workers. The standalone Input Engine server uses `INPUT_ENGINE_BACKEND`.
 3. **Portable local files:** Keep your workspace data inside a synced folder alongside your Digital Brain Markdown notes so every tool reads the same source of truth without vendor lock-in.
 
@@ -70,9 +72,9 @@ Try the zero-setup browser showcase: [people.mohammed-km.in](https://people.moha
 
 ```mermaid
 flowchart LR
-  A[Personal & Campaign Cards] --> B[5 Scoped Sub-Views: Messages, Calls, Meetings, Roles, Contacts]
-  B --> C[Scoped Chat per scopeKey + Option A Routing]
-  C --> D[Warm-Path Graph & Interconnected Stack]
+  A[Personal & Campaign Cards] --> B[3 Rows: Messages, Calls, Contacts]
+  B --> C[Group by Company or Sector + Search Filters]
+  C --> D[Reply Dossier + Pulse Summary + Scoped Chat]
 ```
 
 ## Part of the Digital Brain Architecture
@@ -87,7 +89,7 @@ Start with the full system map: **[Digital Brain Architecture (brain.mohammed-km
 | **Personal Agent Memory Hub** | Daily one-page hub for tasks, 5-type inline approvals, and multi-agent job tracking | [hub.mohammed-km.in](https://hub.mohammed-km.in) | [mohd-km/memory-hub](https://github.com/mohd-km/memory-hub) |
 | **Deep Research Report Desk** | Report-first research workspace with inline SVG charts to ingest new ideas into your brain | [desk.mohammed-km.in](https://desk.mohammed-km.in) | [mohd-km/research-desk](https://github.com/mohd-km/research-desk) |
 | **Software Build Pipeline** | Staged Idea -> Spec -> Approve -> Build -> Verify cockpit for software projects | [builder.mohammed-km.in](https://builder.mohammed-km.in) | [mohd-km/build-pipeline](https://github.com/mohd-km/build-pipeline) |
-| **Personal Network and People Graph** **(this repo)** | Project-centric relationship workspace with pinned Personal + campaigns, 5 sub-views, scoped chats, and warm paths | [people.mohammed-km.in](https://people.mohammed-km.in) | [mohd-km/people-network](https://github.com/mohd-km/people-network) |
+| **Personal Network and People Graph** **(this repo)** | Project-centric relationship workspace with pinned Personal + campaigns, three rows grouped by company or sector, reply dossiers, and scoped chats | [people.mohammed-km.in](https://people.mohammed-km.in) | [mohd-km/people-network](https://github.com/mohd-km/people-network) |
 | **Discord Agent** | Discord channel front door for project threads, notes, and alerts | [discord.mohammed-km.in](https://discord.mohammed-km.in) | [mohd-km/discord-agent](https://github.com/mohd-km/discord-agent) |
 | **Telegram Agent Control Desk** | Mobile chat front door with allowlist auth, inline Approve/Decline buttons, and briefings | [telegram.mohammed-km.in](https://telegram.mohammed-km.in) | [mohd-km/telegram-agent](https://github.com/mohd-km/telegram-agent) |
 | **Call Agent (Voice Agent Bridge)** | Three-lane PSTN phone assistant with owner, guest, and outbound lanes plus unified contact memory | [call.mohammed-km.in](https://call.mohammed-km.in) | [mohd-km/voice-agent-bridge](https://github.com/mohd-km/voice-agent-bridge) |

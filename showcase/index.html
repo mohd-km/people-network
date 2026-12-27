@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
   <head>
-  <link rel="icon" type="image/png" href="./favicon.png?v=20261224" />
+  <link rel="icon" type="image/png" href="./favicon.png?v=20261227" />
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Personal Network and People Graph | Mohammed KM</title>
     <meta
       name="description"
-      content="Trace recorded introductions across people and organisations, then review the meetings and messages that belong to each project."
+      content="Keep messages, calls and contacts for each person or project in one workspace, grouped by company or sector, with reply dossiers and a three-card summary."
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -15,12 +15,12 @@
       href="https://fonts.googleapis.com/css2?family=Caudex:wght@400;700&amp;family=Inter:wght@400;500;600;700&amp;display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="mkm-topbar.css?v=20261223-f1" />
-    <link rel="stylesheet" href="mkm-typography.css?v=20261223-f1" />
-    <link rel="stylesheet" href="styles.css?v=20261223-f1" />
-    <link rel="stylesheet" href="chat.css?v=20261223-f1" />
-  <link rel="stylesheet" href="./mkm-uniform.css?v=20261225" />
-  <script src="./mkm-uniform-nav.js?v=20261225" defer></script>
+    <link rel="stylesheet" href="mkm-topbar.css?v=20261227" />
+    <link rel="stylesheet" href="mkm-typography.css?v=20261227" />
+    <link rel="stylesheet" href="styles.css?v=20261227" />
+    <link rel="stylesheet" href="chat.css?v=20261227" />
+  <link rel="stylesheet" href="./mkm-uniform.css?v=20261227" />
+  <script src="./mkm-uniform-nav.js?v=20261227" defer></script>
 </head>
   <body>
     <header class="mkm-topbar">
@@ -52,7 +52,7 @@
       <section id="overview" class="hero section">
         <div class="container">
           <h1 class="hero-title">Personal Network and People Graph</h1>
-          <p class="hero-thesis">Personal Network and People Graph is a workspace that links people and organisations to the calls, meetings and messages behind each relationship. Each project keeps its own conversations, so you can trace the shortest recorded chain of introductions and check what you promised before following up.</p>
+          <p class="hero-thesis">Personal Network and People Graph is a workspace that keeps the messages, calls and contacts for each person or project in one place. You can group them by company or sector, search and filter them, open a short reply dossier before answering, and see a three-card summary of what needs attention.</p>
           <div class="hero-actions">
             <a href="#prototype" class="btn btn-primary">Try the interactive workspace</a>
           </div>
@@ -65,9 +65,9 @@
           <div class="section-head">
             <div>
               <div class="section-kicker">INTERACTIVE PROTOTYPE</div>
-              <h2 class="section-title">Your contacts by project</h2>
+              <h2 class="section-title">Messages, calls and contacts by project</h2>
             </div>
-            <p class="section-desc">Choose Personal or a project to see its conversations, contacts and upcoming meetings. In the sample hiring project, choose a contact, trace the chain of introductions and open the meeting notes before deciding whom to ask.</p>
+            <p class="section-desc">Choose Personal or a project, then switch between Messages, Calls and Contacts. Group the rows by company or sector, search them, and open a reply dossier on any message to see who the person is and what was promised.</p>
           </div>
 
           <div class="device-frame" aria-label="Interactive Personal Network and People Graph prototype">
@@ -109,26 +109,31 @@
               <!-- Active Project Header Bar -->
               <div class="workspace-active-bar" id="active-project-bar"></div>
 
-              <!-- 5 Project Sub-views -->
-              <div class="app-tabs-5" role="tablist" aria-label="Project sub-views">
+              <!-- Workspace rows -->
+              <div class="pulse-cards" id="pulse-cards" aria-label="Pulse summary"></div>
+              <div class="app-tabs-5" role="tablist" aria-label="Workspace rows">
                 <button type="button" class="app-tab is-active" role="tab" aria-selected="true" data-view="messages">
                   Messages <span class="tab-badge" id="badge-messages">0</span>
                 </button>
                 <button type="button" class="app-tab" role="tab" aria-selected="false" data-view="calls">
                   Calls <span class="tab-badge" id="badge-calls">0</span>
                 </button>
-                <button type="button" class="app-tab" role="tab" aria-selected="false" data-view="meetings">
-                  Meetings <span class="tab-badge" id="badge-meetings">0</span>
-                </button>
-                <button type="button" class="app-tab" role="tab" aria-selected="false" data-view="roles">
-                  Roles <span class="tab-badge" id="badge-roles">0</span>
-                </button>
                 <button type="button" class="app-tab" role="tab" aria-selected="false" data-view="contacts">
                   Contacts <span class="tab-badge" id="badge-contacts">0</span>
                 </button>
               </div>
 
-              <!-- Workspace Split: Project Sub-View + Project Input Engine Chat -->
+              <!-- Workspace Split: Workspace Row + Project Input Engine Chat -->
+              <div class="view-toolbar" role="group" aria-label="Group and filter">
+                <div class="seg" role="group" aria-label="Group by">
+                  <button type="button" class="seg-btn is-active" data-grouping="all" aria-pressed="true">All</button>
+                  <button type="button" class="seg-btn" data-grouping="company" aria-pressed="false">Company</button>
+                  <button type="button" class="seg-btn" data-grouping="sector" aria-pressed="false">Sector</button>
+                </div>
+                <input type="search" id="filter-search" class="select-input toolbar-search" placeholder="Search people, companies, notes" aria-label="Search this view" />
+                <select id="filter-company" class="select-input" aria-label="Filter by company"></select>
+                <select id="filter-sector" class="select-input" aria-label="Filter by sector"></select>
+              </div>
               <div class="comm-grid">
                 <div class="subview-column">
                   <div class="tab-panel is-active" id="panel-messages" role="tabpanel">
@@ -136,12 +141,6 @@
                   </div>
                   <div class="tab-panel" id="panel-calls" role="tabpanel">
                     <div class="comm-lists" id="list-calls"></div>
-                  </div>
-                  <div class="tab-panel" id="panel-meetings" role="tabpanel">
-                    <div class="comm-lists" id="list-meetings"></div>
-                  </div>
-                  <div class="tab-panel" id="panel-roles" role="tabpanel">
-                    <div class="opp-grid" id="list-roles"></div>
                   </div>
                   <div class="tab-panel" id="panel-contacts" role="tabpanel">
                     <div class="people-grid" id="list-contacts"></div>
@@ -159,35 +158,6 @@
                 </div>
               </div>
 
-              <!-- Warm-Path Graph (visible inside Contacts sub-view) -->
-              <div class="graph-workbench" id="warm-path-workbench" hidden style="margin-top: 20px; margin-bottom: 0;">
-                <div class="graph-controls">
-                  <div class="graph-control-group">
-                    <label class="field-label" for="path-from">Start person</label>
-                    <select id="path-from" class="select-input"></select>
-                  </div>
-                  <div class="graph-control-group">
-                    <label class="field-label" for="path-to">Target person</label>
-                    <select id="path-to" class="select-input"></select>
-                  </div>
-                  <div class="graph-quick-pairs">
-                    <span class="field-label">Quick paths</span>
-                    <div class="quick-pair-btns">
-                      <button type="button" class="preset-chip" data-pair="mohammed:rohan">You to Rohan</button>
-                      <button type="button" class="preset-chip" data-pair="mohammed:nadia">You to Nadia</button>
-                      <button type="button" class="preset-chip" data-pair="ananya:zoya">Ananya to Zoya</button>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="graph-layout">
-                  <div class="svg-graph-box">
-                    <svg id="warm-path-svg" viewBox="0 0 640 320" role="img" aria-label="Interactive warm introduction path graph"></svg>
-                    <div class="svg-caption">Click any node or use the selectors above to highlight the shortest introduction path.</div>
-                  </div>
-                  <div class="path-summary-card" id="path-summary" aria-live="polite"></div>
-                </div>
-              </div>
             </div>
           </div>
         </div>
@@ -201,13 +171,13 @@
               <div class="section-kicker">HOW IT WORKS</div>
               <h2 class="section-title">How the project keeps a conversation together</h2>
             </div>
-            <p class="section-desc">Switch projects and compare the messages and meetings available in each. The map shows recorded connections. The conversation tells you whether anyone has offered to introduce you.</p>
+            <p class="section-desc">Switch projects and compare their messages and calls. The reply dossier gathers what you need before you answer, and the Pulse cards show what is still open.</p>
           </div>
 
           <div class="story-card">
             <p><span class="story-beat">The problem</span>An address book can tell you where someone works. It rarely tells you why you met or who agreed to make the next call.</p>
-            <p><span class="story-beat">How it works</span> Choose a project to see its messages, calls, meetings, roles and contacts.</p>
-            <p class="story-try"><span class="story-beat">Try this first</span> Open a meeting note after tracing an introduction in Contacts.</p>
+            <p><span class="story-beat">How it works</span> Choose a project to see its messages, calls and contacts.</p>
+            <p class="story-try"><span class="story-beat">Try this first</span> Open a reply dossier on the first message, then group Contacts by Company.</p>
           </div>
 
           <div class="steps-grid">
@@ -218,18 +188,18 @@
             </article>
             <article class="step-card step-sky">
               <div class="step-num">02</div>
-              <h3 class="step-title">Find an introduction</h3>
-              <p class="step-desc">In Contacts, follow the recorded links from yourself to the person you want to meet.</p>
+              <h3 class="step-title">Group and search</h3>
+              <p class="step-desc">Switch between All, Company and Sector, then search or filter to find the right person fast.</p>
             </article>
             <article class="step-card step-emerald">
               <div class="step-num">03</div>
               <h3 class="step-title">Pick up the conversation</h3>
-              <p class="step-desc">Read the last call or meeting note alongside the role and organisation before drafting a reply.</p>
+              <p class="step-desc">Open the reply dossier to read the last contact, the last call and what was promised before drafting a reply.</p>
             </article>
             <article class="step-card step-amber">
               <div class="step-num">04</div>
               <h3 class="step-title">Plan the next contact</h3>
-              <p class="step-desc">Check the last exchange and the follow-up schedule before reaching out. A promised introduction may need a reminder tomorrow, while a personal check-in can wait a month.</p>
+              <p class="step-desc">Check the last exchange and the follow-up schedule before reaching out. Pulse shows replies waiting, calls ahead and organisations involved, so a promised follow-up does not slip.</p>
             </article>
           </div>
         </div>
@@ -420,8 +390,8 @@
 
     <dialog id="showcase-modal" class="showcase-modal"></dialog>
 
-    <script type="module" src="app.js?v=20261223-f1"></script>
-    <script defer src="/section-nav.js?v=20261223-f1"></script>
+    <script type="module" src="app.js?v=20261227"></script>
+    <script defer src="/section-nav.js?v=20261227"></script>
 
     </body>
 </html>

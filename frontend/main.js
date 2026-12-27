@@ -2,12 +2,11 @@ import './style.css';
 import './chat.css';
 import { createChat } from './chat.js';
 import { enableTabSwipe } from './tab-swipe.js';
+import { distinctValues, filterItems, groupItems, normalizeGrouping, pulseSummary, replyDossier } from '../showcase/network-view.js';
 
 const VIEWS = [
   { key: 'messages', label: 'Messages', singular: 'message', empty: 'No messages or follow-ups in this project yet.' },
   { key: 'calls', label: 'Calls', singular: 'call', empty: 'No calls scheduled or logged in this project yet.' },
-  { key: 'meetings', label: 'Meetings', singular: 'meeting', empty: 'No meetings logged in this project yet.' },
-  { key: 'roles', label: 'Roles', singular: 'role', empty: 'No roles or opportunities tracked in this project yet.' },
   { key: 'contacts', label: 'Contacts', singular: 'contact', empty: 'No contacts linked to this project yet.' }
 ];
 
@@ -15,6 +14,11 @@ const app = document.querySelector('#app');
 let data = null;
 let activeProjectId = null; // null = All Projects overview; string = open project workspace
 let activeView = 'messages';
+let grouping = 'all';
+let searchQuery = '';
+let companyFilter = '';
+let sectorFilter = '';
+let openDossierId = '';
 let chatWidget = null;
 
 function esc(s) {
@@ -58,7 +62,7 @@ function ensureChat(project) {
     chatWidget = createChat({
       scopeKey,
       title: project.title,
-      note: 'Scoped to this workspace. Uses Option A Input Engine routing (Auto, Fast/Think, Cloud/PC).',
+      note: 'Scoped to this workspace. Uses Input Engine routing (Auto, Fast/Think, Cloud/PC).',
       onConfirmClear: (title, key) => openConfirmModal({
         title: `Clear ${title} chat?`,
         body: `This clears only the chat history for ${title} (${key}). Other project chats and workspace records stay intact.`,
@@ -227,21 +231,16 @@ function fieldsForView(viewKey, item = {}) {
       { name: 'name', label: 'Name', value: item.name || '', required: true, placeholder: 'Alex Rivera' },
       { name: 'role', label: 'Role', value: item.role || '', placeholder: 'Product designer' },
       { name: 'circle', label: 'Circle', value: item.circle || 'Contacts', placeholder: 'Shortlist, Alumni, Builders' },
-      { name: 'connections', label: 'Connected contact IDs (comma separated)', value: (item.connections || []).join(', '), placeholder: 'p1, p2' },
+      { name: 'company', label: 'Company', value: item.company || '', placeholder: 'Northstar Studio' },
+      { name: 'sector', label: 'Sector', value: item.sector || '', placeholder: 'Design' },
       { name: 'note', label: 'Notes', type: 'textarea', value: item.note || '', placeholder: 'How you met or shared context' }
-    ];
-  }
-  if (viewKey === 'roles') {
-    return [
-      { name: 'title', label: 'Role or opportunity', value: item.title || '', required: true, placeholder: 'Principal Product Researcher' },
-      { name: 'org', label: 'Organization', value: item.org || '', placeholder: 'Northstar Studio' },
-      { name: 'stage', label: 'Stage', type: 'select', value: item.stage || 'Exploring', options: ['Exploring', 'Warm Intro', 'Discussing', 'Active Chat', 'Watching'] },
-      { name: 'note', label: 'Notes', type: 'textarea', value: item.note || '', placeholder: 'Bridge contact and next step' }
     ];
   }
   return [
     { name: 'title', label: 'Title', value: item.title || '', required: true, placeholder: 'Catch up with Alex' },
     { name: 'contact', label: 'Contact', value: item.contact || '', placeholder: 'Alex Rivera' },
+    { name: 'company', label: 'Company', value: item.company || '', placeholder: 'Northstar Studio' },
+    { name: 'sector', label: 'Sector', value: item.sector || '', placeholder: 'Design' },
     { name: viewKey === 'messages' ? 'due' : 'when', label: viewKey === 'messages' ? 'Due' : 'When', value: item.due || item.when || '', placeholder: 'Tomorrow, 16:00' },
     { name: 'note', label: 'Notes', type: 'textarea', value: item.note || '', placeholder: 'Context or preparation points' }
   ];
@@ -256,7 +255,7 @@ function renderProjectOverview() {
       </div>
       <button type="button" class="btn-primary" id="new-project">+ New project</button>
     </div>
-    <p class="lead">Open your pinned Personal workspace or any campaign card to manage its scoped Messages, Calls, Meetings, Roles, Contacts, and isolated project chat.</p>
+    <p class="lead">Open your pinned Personal workspace or any campaign card to manage its scoped Messages, Calls, Contacts, and isolated project chat.</p>
     <div class="project-grid">
       ${data.projects.map(project => {
         const counts = getProjectCounts(project.id);
@@ -273,8 +272,6 @@ function renderProjectOverview() {
             <div class="project-counts">
               <span>${counts.messages} Messages</span>
               <span>${counts.calls} Calls</span>
-              <span>${counts.meetings} Meetings</span>
-              <span>${counts.roles} Roles</span>
               <span>${counts.contacts} Contacts</span>
             </div>
           </article>
@@ -284,10 +281,35 @@ function renderProjectOverview() {
   `;
 }
 
+function renderDossier(item, project) {
+  const d = replyDossier(item, {
+    calls: (data.calls || []).filter(c => c.projectId === project.id),
+    contacts: data.contacts || []
+  });
+  return `
+    <dl class="dossier" aria-label="Reply dossier for ${esc(item.contact || item.title)}">
+      <div><dt>Who</dt><dd>${esc(d.who)}</dd></div>
+      <div><dt>Organisation</dt><dd>${esc(d.company || 'Not recorded')}${d.sector ? ` · ${esc(d.sector)}` : ''}</dd></div>
+      <div><dt>Last contact</dt><dd>${esc(d.lastContact)}</dd></div>
+      <div><dt>Last call</dt><dd>${esc(d.lastCall)}</dd></div>
+      <div><dt>What was promised</dt><dd>${esc(d.promised)}</dd></div>
+    </dl>
+  `;
+}
+
 function renderActiveWorkspace(project) {
   const counts = getProjectCounts(project.id);
   const viewMeta = VIEWS.find(v => v.key === activeView) || VIEWS[0];
-  const items = (data[viewMeta.key] || []).filter(item => item.projectId === project.id);
+  const pool = (data[viewMeta.key] || []).filter(item => item.projectId === project.id);
+  const items = filterItems(pool, { query: searchQuery, company: companyFilter, sector: sectorFilter });
+  const groups = groupItems(items, grouping);
+  const pulse = pulseSummary({
+    messages: (data.messages || []).filter(item => item.projectId === project.id),
+    calls: (data.calls || []).filter(item => item.projectId === project.id),
+    contacts: (data.contacts || []).filter(item => item.projectId === project.id)
+  });
+  const companies = distinctValues(pool, 'company');
+  const sectors = distinctValues(pool, 'sector');
 
   return `
     <div class="workspace-bar">
@@ -309,7 +331,17 @@ function renderActiveWorkspace(project) {
       </div>
     </div>
 
-    <nav class="subview-nav" aria-label="Project sub-views">
+    <div class="pulse-cards" aria-label="Pulse summary">
+      ${pulse.map(card => `
+        <div class="pulse-card" data-pulse="${esc(card.id)}">
+          <div class="pulse-value">${card.value}</div>
+          <div class="pulse-label">${esc(card.label)}</div>
+          <div class="pulse-note">${esc(card.note)}</div>
+        </div>
+      `).join('')}
+    </div>
+
+    <nav class="subview-nav" aria-label="Workspace rows">
       ${VIEWS.map(v => `
         <button type="button" data-view="${v.key}" class="${activeView === v.key ? 'active' : ''}">
           ${v.label} <span class="tab-count">${counts[v.key]}</span>
@@ -326,47 +358,50 @@ function renderActiveWorkspace(project) {
             <button type="button" class="btn-primary" id="add-record">+ Add ${viewMeta.singular}</button>
           </div>
         </div>
-        <input class="filter" id="record-filter" placeholder="Filter ${esc(viewMeta.label.toLowerCase())}" aria-label="Filter ${esc(viewMeta.label)}">
+        <div class="view-toolbar" role="group" aria-label="Group and filter">
+          <div class="seg" role="group" aria-label="Group by">
+            ${['all', 'company', 'sector'].map(g => `<button type="button" class="seg-btn ${grouping === g ? 'active' : ''}" data-grouping="${g}" aria-pressed="${grouping === g}">${g[0].toUpperCase() + g.slice(1)}</button>`).join('')}
+          </div>
+          <input class="filter" id="record-filter" value="${esc(searchQuery)}" placeholder="Search ${esc(viewMeta.label.toLowerCase())}" aria-label="Search ${esc(viewMeta.label)}">
+          <select id="filter-company" aria-label="Filter by company">
+            <option value="">All companies</option>
+            ${companies.map(c => `<option value="${esc(c)}" ${c === companyFilter ? 'selected' : ''}>${esc(c)}</option>`).join('')}
+          </select>
+          <select id="filter-sector" aria-label="Filter by sector">
+            <option value="">All sectors</option>
+            ${sectors.map(c => `<option value="${esc(c)}" ${c === sectorFilter ? 'selected' : ''}>${esc(c)}</option>`).join('')}
+          </select>
+        </div>
         <div class="items" id="record-list">
-          ${items.map(item => `
-            <article class="record-item ${item.done ? 'is-done' : ''}" data-search="${esc([item.name, item.title, item.role, item.org, item.contact, item.circle, item.stage, item.note].filter(Boolean).join(' '))}">
+          ${groups.map(group => `
+            <div class="group-block">
+              ${grouping === 'all' ? '' : `<h4 class="group-head">${esc(group.label)} <span class="group-count">${group.items.length}</span></h4>`}
+              ${group.items.map(item => `
+            <article class="record-item ${item.done ? 'is-done' : ''}">
               <div class="record-copy">
                 <div class="record-top">
                   <strong>${esc(item.name || item.title)}</strong>
-                  ${item.stage ? `<span class="tag">${esc(item.stage)}</span>` : ''}
                   ${item.circle ? `<span class="tag">${esc(item.circle)}</span>` : ''}
+                  ${item.company ? `<span class="tag">${esc(item.company)}</span>` : ''}
                   ${item.due || item.when ? `<span class="meta-pill">${esc(item.due || item.when)}</span>` : ''}
                 </div>
-                ${item.role || item.org || item.contact ? `<p class="record-sub">${esc(item.role || item.org || item.contact)}</p>` : ''}
+                ${item.role || item.contact ? `<p class="record-sub">${esc(item.role || item.contact)}${item.sector ? ` · ${esc(item.sector)}` : ''}</p>` : ''}
                 ${item.note ? `<p class="record-note">${esc(item.note)}</p>` : ''}
+                ${viewMeta.key === 'messages' && openDossierId === item.id ? renderDossier(item, project) : ''}
               </div>
               <div class="actions">
-                ${['messages', 'calls', 'meetings'].includes(viewMeta.key)
+                ${viewMeta.key === 'messages' ? `<button type="button" class="toggle-dossier" data-id="${esc(item.id)}" aria-expanded="${openDossierId === item.id}">${openDossierId === item.id ? 'Hide dossier' : 'Reply dossier'}</button>` : ''}
+                ${['messages', 'calls'].includes(viewMeta.key)
                   ? `<button type="button" class="toggle-done" data-id="${esc(item.id)}">${item.done ? 'Reopen' : 'Done'}</button>`
                   : ''}
                 <button type="button" class="edit-record" data-id="${esc(item.id)}">Edit</button>
                 <button type="button" class="delete-record" data-id="${esc(item.id)}">Delete</button>
               </div>
             </article>
-          `).join('') || `<p class="empty">${esc(viewMeta.empty)}</p>`}
-        </div>
-
-        ${viewMeta.key === 'contacts' ? `
-          <div class="warm-path-box">
-            <h4>Warm path finder</h4>
-            <p class="warm-path-copy">Find the shortest trusted path across all recorded contacts.</p>
-            <div class="row">
-              <select id="path-from" aria-label="Start contact">
-                ${data.contacts.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}
-              </select>
-              <select id="path-to" aria-label="Target contact">
-                ${data.contacts.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}
-              </select>
-              <button type="button" id="find-path">Find path</button>
+              `).join('')}
             </div>
-            <p id="path-result" class="path-result" aria-live="polite"></p>
-          </div>
-        ` : ''}
+          `).join('') || `<p class="empty">${esc(pool.length ? 'Nothing matches the search or filters.' : viewMeta.empty)}</p>`}
+        </div>
       </section>
 
       <aside class="chat-panel">
@@ -438,8 +473,8 @@ function bind(project) {
         title: 'New project workspace',
         submitLabel: 'Create project',
         fields: [
-          { name: 'title', label: 'Project or campaign title', required: true, placeholder: 'Q1 Advisory Roles' },
-          { name: 'summary', label: 'Summary', type: 'textarea', placeholder: 'What relationships, calls, and roles belong here?' }
+          { name: 'title', label: 'Project or campaign title', required: true, placeholder: 'Q1 Advisory Conversations' },
+          { name: 'summary', label: 'Summary', type: 'textarea', placeholder: 'Which people, messages, and calls belong here?' }
         ]
       });
       if (!values) return;
@@ -473,7 +508,7 @@ function bind(project) {
     deleteProjBtn.onclick = async () => {
       const ok = await openConfirmModal({
         title: `Delete ${project.title}?`,
-        body: 'This removes the project card and its scoped messages, calls, meetings, roles, and contacts.',
+        body: 'This removes the project card and its scoped messages, calls, and contacts.',
         confirmLabel: 'Delete project',
         danger: true
       });
@@ -488,18 +523,35 @@ function bind(project) {
   document.querySelectorAll('[data-view]').forEach(btn => {
     btn.onclick = () => {
       activeView = btn.dataset.view;
+      companyFilter = '';
+      sectorFilter = '';
       updateHash();
       render();
     };
   });
 
+  document.querySelectorAll('[data-grouping]').forEach(btn => {
+    btn.onclick = () => {
+      grouping = normalizeGrouping(btn.dataset.grouping);
+      render();
+    };
+  });
   const filterInput = document.querySelector('#record-filter');
   filterInput.oninput = () => {
-    const q = filterInput.value.toLowerCase();
-    document.querySelectorAll('#record-list article').forEach(el => {
-      el.hidden = !el.dataset.search.toLowerCase().includes(q);
-    });
+    searchQuery = filterInput.value;
+    render();
+    const next = document.querySelector('#record-filter');
+    next.focus();
+    next.setSelectionRange(next.value.length, next.value.length);
   };
+  document.querySelector('#filter-company').onchange = e => { companyFilter = e.target.value; render(); };
+  document.querySelector('#filter-sector').onchange = e => { sectorFilter = e.target.value; render(); };
+  document.querySelectorAll('.toggle-dossier').forEach(btn => {
+    btn.onclick = () => {
+      openDossierId = openDossierId === btn.dataset.id ? '' : btn.dataset.id;
+      render();
+    };
+  });
 
   document.querySelector('#add-record').onclick = async () => {
     const viewMeta = VIEWS.find(v => v.key === activeView);
@@ -510,9 +562,6 @@ function bind(project) {
     });
     if (!values) return;
     const payload = { ...values, projectId: project.id };
-    if (activeView === 'contacts') {
-      payload.connections = (values.connections || '').split(',').map(s => s.trim()).filter(Boolean);
-    }
     await api(activeView, { method: 'POST', body: JSON.stringify(payload) });
     await load();
   };
@@ -538,9 +587,6 @@ function bind(project) {
       });
       if (!values) return;
       const payload = { ...values };
-      if (activeView === 'contacts') {
-        payload.connections = (values.connections || '').split(',').map(s => s.trim()).filter(Boolean);
-      }
       await api(`${activeView}/${item.id}`, { method: 'PATCH', body: JSON.stringify(payload) });
       await load();
     };
@@ -562,16 +608,6 @@ function bind(project) {
     };
   });
 
-  const pathBtn = document.querySelector('#find-path');
-  if (pathBtn) {
-    pathBtn.onclick = async () => {
-      const from = document.querySelector('#path-from').value;
-      const to = document.querySelector('#path-to').value;
-      const res = await api(`path?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&projectId=all`);
-      document.querySelector('#path-result').textContent = res.path.length ? res.path.join(' → ') : 'No path recorded.';
-    };
-  }
-
   const csvInput = document.querySelector('#csv');
   if (csvInput) {
     csvInput.onchange = async () => {
@@ -590,8 +626,9 @@ function bind(project) {
               name: row[n].trim(),
               role: get('role'),
               circle: get('circle') || 'Contacts',
-              note: get('note'),
-              connections: []
+              company: get('company'),
+              sector: get('sector'),
+              note: get('note')
             })
           });
         }

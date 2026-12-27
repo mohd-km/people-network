@@ -363,7 +363,7 @@ img, svg {
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
   gap: 20px;
-  align-items: start;
+  align-items: stretch;
 }
 
 .comm-lists {
@@ -1408,7 +1408,7 @@ img, svg {
 
 .app-tabs-5 {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
   background: var(--surface-alt);
   padding: 4px;
@@ -1626,4 +1626,164 @@ img, svg {
 
 #open-source .repository-banner-link:hover {
   background: #065f46;
+}
+
+/* Three-row workspace: Pulse summary, grouping toolbar, group blocks and reply dossiers */
+.pulse-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.pulse-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pulse-value {
+  font-family: 'Caudex', serif;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.pulse-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.pulse-note {
+  font-size: 12px;
+  color: var(--ink-muted);
+  line-height: 1.4;
+}
+
+.view-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.seg {
+  display: inline-flex;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 3px;
+  gap: 2px;
+}
+
+.seg-btn {
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  border: 0;
+  background: transparent;
+  color: var(--ink-secondary);
+  padding: 5px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.seg-btn.is-active {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.view-toolbar .select-input {
+  width: auto;
+  min-width: 0;
+  flex: 0 1 190px;
+}
+
+.view-toolbar .toolbar-search {
+  flex: 1 1 220px;
+}
+
+.group-block + .group-block {
+  margin-top: 14px;
+}
+
+.group-head {
+  font-family: 'Inter', sans-serif;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-secondary);
+  margin: 0 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.group-count {
+  font-size: 11px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.group-items {
+  display: grid;
+  gap: 8px;
+}
+
+.group-block .people-grid {
+  display: grid;
+}
+
+.dossier {
+  margin: 0;
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--accent-border);
+  background: var(--accent-soft);
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.dossier div {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: 8px;
+}
+
+.dossier dt {
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.dossier dd {
+  margin: 0;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 767px) {
+  .pulse-cards {
+    grid-template-columns: 1fr;
+  }
+
+  .view-toolbar .select-input {
+    flex: 1 1 100%;
+  }
+
+  .dossier div {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
 }

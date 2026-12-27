@@ -1,13 +1,14 @@
 import { randomUUID } from 'node:crypto';
+import { groupItems, filterItems, normalizeGrouping, pulseSummary, replyDossier } from '../showcase/network-view.js';
 
-export const SUB_VIEWS = ['messages', 'calls', 'meetings', 'roles', 'contacts'];
+export const SUB_VIEWS = ['messages', 'calls', 'contacts'];
 
 export const PERSONAL_PROJECT = Object.freeze({
   id: 'personal',
   slug: 'personal',
   title: 'Personal',
   pinned: true,
-  summary: 'Everyday personal circles, mentors, friends, and warm introduction paths.'
+  summary: 'Everyday personal circles, mentors, friends, and catch-ups.'
 });
 
 export function slugify(value) {
@@ -30,8 +31,6 @@ export function createEmptyData() {
     projects: [{ ...PERSONAL_PROJECT }],
     messages: [],
     calls: [],
-    meetings: [],
-    roles: [],
     contacts: []
   };
 }
@@ -45,7 +44,7 @@ export function createSampleData() {
         slug: 'product-roles',
         title: 'Product & Research Roles',
         pinned: false,
-        summary: 'Exploring senior product research and design systems roles through warm introductions.'
+        summary: 'Exploring senior product research and design systems roles through trusted conversations.'
       },
       {
         id: 'proj-community-workshop',
@@ -61,6 +60,8 @@ export function createSampleData() {
         projectId: 'personal',
         title: 'Share reading notes with Alex',
         contact: 'Alex Rivera',
+        company: 'Studio Loop',
+        sector: 'Design',
         due: 'Today',
         note: 'Send the two-paragraph summary from the design roundtable.',
         done: false
@@ -70,6 +71,8 @@ export function createSampleData() {
         projectId: 'proj-product-roles',
         title: 'Thank Sam for the intro',
         contact: 'Sam Lee',
+        company: 'Northstar Studio',
+        sector: 'Research',
         due: 'Tomorrow',
         note: 'Follow up after the research lead introduction and share portfolio link.',
         done: false
@@ -79,6 +82,8 @@ export function createSampleData() {
         projectId: 'proj-community-workshop',
         title: 'Confirm workshop outline with Jordan',
         contact: 'Jordan Kim',
+        company: 'Local-First Collective',
+        sector: 'Community',
         due: 'Thu',
         note: 'Share the 45-minute agenda and confirm demo laptop setup.',
         done: false
@@ -90,6 +95,8 @@ export function createSampleData() {
         projectId: 'personal',
         title: 'Catch up with Alex Rivera',
         contact: 'Alex Rivera',
+        company: 'Studio Loop',
+        sector: 'Design',
         when: 'Tomorrow, 16:00',
         note: 'Compare notes on personal knowledge workflows and studio projects.',
         done: false
@@ -99,55 +106,11 @@ export function createSampleData() {
         projectId: 'proj-product-roles',
         title: 'Intro call with Northstar Studio',
         contact: 'Sam Lee',
+        company: 'Northstar Studio',
+        sector: 'Research',
         when: 'Fri, 11:00',
         note: '25-minute conversation on research scope and team cadence.',
         done: false
-      }
-    ],
-    meetings: [
-      {
-        id: 'meet-1',
-        projectId: 'personal',
-        title: 'Research circle coffee',
-        contact: 'Alex Rivera',
-        when: 'Next Tue, 18:00',
-        note: 'Small group exchanging notes on humane personal software.',
-        done: false
-      },
-      {
-        id: 'meet-2',
-        projectId: 'proj-community-workshop',
-        title: 'Venue walk-through with Jordan',
-        contact: 'Jordan Kim',
-        when: 'Next Thu, 17:30',
-        note: 'Check seating, projector adapter, and quiet recording corner.',
-        done: false
-      }
-    ],
-    roles: [
-      {
-        id: 'role-1',
-        projectId: 'proj-product-roles',
-        title: 'Principal Product Researcher',
-        org: 'Northstar Studio',
-        stage: 'Warm Intro',
-        note: 'Review the role brief and prepare two case study questions.'
-      },
-      {
-        id: 'role-2',
-        projectId: 'proj-community-workshop',
-        title: 'Workshop Co-Host',
-        org: 'Local-First Collective',
-        stage: 'Discussing',
-        note: 'Outline a 60-minute collaborative session with live demos.'
-      },
-      {
-        id: 'role-3',
-        projectId: 'personal',
-        title: 'Independent Design Advisory',
-        org: 'Early-Stage Collective',
-        stage: 'Watching',
-        note: 'Keep on watchlist for next quarter collaborations.'
       }
     ],
     contacts: [
@@ -157,8 +120,10 @@ export function createSampleData() {
         name: 'Alex Rivera',
         role: 'Product designer',
         circle: 'Shortlist',
+        company: 'Studio Loop',
+        sector: 'Design',
         note: 'Met at the local-first design circle.',
-        connections: ['p2']
+        last: '2 days ago'
       },
       {
         id: 'p2',
@@ -166,8 +131,10 @@ export function createSampleData() {
         name: 'Sam Lee',
         role: 'Research lead, Northstar Studio',
         circle: 'Research peers',
-        note: 'Bridge to the product research team.',
-        connections: ['p1', 'p3']
+        company: 'Northstar Studio',
+        sector: 'Research',
+        note: 'Leads the product research team.',
+        last: '1 week ago'
       },
       {
         id: 'p3',
@@ -175,8 +142,10 @@ export function createSampleData() {
         name: 'Jordan Kim',
         role: 'Founder, Local-First Collective',
         circle: 'Builders',
+        company: 'Local-First Collective',
+        sector: 'Community',
         note: 'Organizes monthly builder workshops.',
-        connections: ['p2']
+        last: '3 weeks ago'
       }
     ]
   };
@@ -216,22 +185,15 @@ export function normalizeWorkspace(raw) {
   const calls = Array.isArray(input.calls)
     ? input.calls.map(item => ({ ...item, projectId: ensureProjectId(item.projectId) }))
     : [];
-  const meetings = Array.isArray(input.meetings)
-    ? input.meetings.map(item => ({ ...item, projectId: ensureProjectId(item.projectId) }))
-    : [];
-  const roles = Array.isArray(input.roles)
-    ? input.roles.map(item => ({ ...item, projectId: ensureProjectId(item.projectId) }))
-    : [];
   const contacts = Array.isArray(input.contacts)
     ? input.contacts.map(item => ({
         ...item,
-        projectId: ensureProjectId(item.projectId),
-        connections: Array.isArray(item.connections) ? item.connections : []
+        projectId: ensureProjectId(item.projectId)
       }))
     : [];
 
-  // Migrate legacy 3-tab CRM collections if present and new views are empty
-  if (!messages.length && !calls.length && !meetings.length && Array.isArray(input.communication)) {
+  // Migrate legacy CRM collections if present and new views are empty. Meetings fold into Calls.
+  if (!messages.length && !calls.length && Array.isArray(input.communication)) {
     for (const item of input.communication) {
       const group = String(item.group || '').toLowerCase();
       const normalized = {
@@ -242,19 +204,8 @@ export function normalizeWorkspace(raw) {
         done: Boolean(item.done)
       };
       if (group === 'calls') calls.push(normalized);
-      else if (group === 'meetings') meetings.push(normalized);
+      else if (group === 'meetings') calls.push(normalized);
       else messages.push(normalized);
-    }
-  }
-  if (!roles.length && Array.isArray(input.opportunities)) {
-    for (const item of input.opportunities) {
-      roles.push({
-        id: item.id || randomUUID(),
-        projectId: 'personal',
-        title: item.title || 'Role',
-        stage: item.stage || 'Exploring',
-        note: item.note || ''
-      });
     }
   }
   if (!contacts.length && Array.isArray(input.people)) {
@@ -265,8 +216,7 @@ export function normalizeWorkspace(raw) {
         name: item.name || 'Contact',
         role: item.role || '',
         circle: item.group || 'Contacts',
-        note: item.note || '',
-        connections: Array.isArray(item.connections) ? item.connections : []
+        note: item.note || ''
       });
     }
   }
@@ -275,8 +225,6 @@ export function normalizeWorkspace(raw) {
     projects: sortProjects(projects),
     messages,
     calls,
-    meetings,
-    roles,
     contacts
   };
 }
@@ -293,7 +241,7 @@ export function getProjectCounts(db, projectId) {
   return counts;
 }
 
-export function getProjectWorkspace(db, projectIdOrSlug) {
+export function getProjectWorkspace(db, projectIdOrSlug, options = {}) {
   const key = String(projectIdOrSlug || 'personal').trim().toLowerCase();
   const project = db.projects.find(p => p.id.toLowerCase() === key || p.slug.toLowerCase() === key);
   if (!project) return null;
@@ -309,12 +257,29 @@ export function getProjectWorkspace(db, projectIdOrSlug) {
   }
   counts.total = total;
 
+  const grouping = normalizeGrouping(options.group);
+  const filter = { query: options.q || '', company: options.company || '', sector: options.sector || '' };
+  const groups = {};
+  for (const view of SUB_VIEWS) {
+    groups[view] = groupItems(filterItems(views[view], filter), grouping);
+  }
+
   return {
     project,
     scopeKey: scopeKeyForProject(project),
     views,
-    counts
+    counts,
+    grouping,
+    groups,
+    pulse: pulseSummary(views)
   };
+}
+
+export function getReplyDossier(db, messageId) {
+  const message = db.messages.find(item => item.id === messageId);
+  if (!message) throw Object.assign(Error('Not found.'), { status: 404 });
+  const calls = db.calls.filter(item => item.projectId === message.projectId);
+  return replyDossier(message, { calls, contacts: db.contacts });
 }
 
 export function createProject(db, input = {}) {
@@ -369,7 +334,7 @@ export function deleteProject(db, id) {
 }
 
 export function addRecord(db, view, input = {}) {
-  if (!SUB_VIEWS.includes(view)) throw Object.assign(Error('Unknown sub-view.'), { status: 404 });
+  if (!SUB_VIEWS.includes(view)) throw Object.assign(Error('Unknown view.'), { status: 404 });
   const projectId = db.projects.some(p => p.id === input.projectId) ? input.projectId : 'personal';
   const base = {
     id: randomUUID(),
@@ -385,30 +350,26 @@ export function addRecord(db, view, input = {}) {
       name,
       role: String(input.role ?? '').trim().slice(0, 120),
       circle: String(input.circle ?? 'Contacts').trim().slice(0, 80),
-      connections: Array.isArray(input.connections)
-        ? input.connections.map(s => String(s).trim()).filter(Boolean)
-        : []
+      company: String(input.company ?? '').trim().slice(0, 120),
+      sector: String(input.sector ?? '').trim().slice(0, 80)
     };
   } else {
     const title = String(input.title ?? '').trim().slice(0, 160);
     if (!title) throw Object.assign(Error('Title is required.'), { status: 400 });
     item = { ...base, title };
-    if (view === 'roles') {
-      item.org = String(input.org ?? '').trim().slice(0, 120);
-      item.stage = String(input.stage ?? 'Exploring').trim().slice(0, 60);
-    } else {
-      item.contact = String(input.contact ?? '').trim().slice(0, 120);
-      if (view === 'messages') item.due = String(input.due ?? '').trim().slice(0, 60);
-      else item.when = String(input.when ?? '').trim().slice(0, 60);
-      item.done = Boolean(input.done);
-    }
+    item.contact = String(input.contact ?? '').trim().slice(0, 120);
+    item.company = String(input.company ?? '').trim().slice(0, 120);
+    item.sector = String(input.sector ?? '').trim().slice(0, 80);
+    if (view === 'messages') item.due = String(input.due ?? '').trim().slice(0, 60);
+    else item.when = String(input.when ?? '').trim().slice(0, 60);
+    item.done = Boolean(input.done);
   }
   db[view].push(item);
   return item;
 }
 
 export function updateRecord(db, view, id, patch = {}) {
-  if (!SUB_VIEWS.includes(view)) throw Object.assign(Error('Unknown sub-view.'), { status: 404 });
+  if (!SUB_VIEWS.includes(view)) throw Object.assign(Error('Unknown view.'), { status: 404 });
   const list = db[view];
   const idx = list.findIndex(item => item.id === id);
   if (idx < 0) throw Object.assign(Error('Not found.'), { status: 404 });
@@ -416,17 +377,12 @@ export function updateRecord(db, view, id, patch = {}) {
   if (next.projectId && !db.projects.some(p => p.id === next.projectId)) {
     next.projectId = list[idx].projectId;
   }
-  if (view === 'contacts' && patch.connections !== undefined) {
-    next.connections = Array.isArray(patch.connections)
-      ? patch.connections.map(s => String(s).trim()).filter(Boolean)
-      : [];
-  }
   list[idx] = next;
   return next;
 }
 
 export function deleteRecord(db, view, id) {
-  if (!SUB_VIEWS.includes(view)) throw Object.assign(Error('Unknown sub-view.'), { status: 404 });
+  if (!SUB_VIEWS.includes(view)) throw Object.assign(Error('Unknown view.'), { status: 404 });
   const list = db[view];
   const idx = list.findIndex(item => item.id === id);
   if (idx < 0) throw Object.assign(Error('Not found.'), { status: 404 });
