@@ -1354,17 +1354,28 @@ img, svg {
 
 .proj-card-meta {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  margin-top: 2px;
+  margin-top: auto;
+  padding-top: 6px;
   font-size: 11.5px;
   color: var(--ink-muted);
   font-variant-numeric: tabular-nums;
 }
 
+.proj-card-meta > span:last-child {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
 .proj-scope-pill {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-family: var(--mkm-code);
   font-size: 11px;
   padding: 2px 7px;

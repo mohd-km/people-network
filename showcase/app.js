@@ -561,7 +561,15 @@ function init() {
     request: prototypeChat,
   });
   document.getElementById('prototype-chat').append(chatInstance);
-  chatInstance.querySelector('textarea').value = notePresets.ananya;
+  const chatTextarea = chatInstance.querySelector('textarea');
+  const fitChatTextarea = () => {
+    chatTextarea.style.height = 'auto';
+    chatTextarea.style.height = `${Math.max(76, chatTextarea.scrollHeight + 2)}px`;
+  };
+  chatTextarea.value = notePresets.ananya;
+  chatTextarea.addEventListener('input', fitChatTextarea);
+  requestAnimationFrame(fitChatTextarea);
+  window.addEventListener('resize', fitChatTextarea);
 
   renderWorkspace();
 
