@@ -1,6 +1,6 @@
 import http from 'node:http';
 import { readFile, writeFile, mkdir, rename } from 'node:fs/promises';
-import { resolve, extname } from 'node:path';
+import { resolve, extname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chatRoutes } from './chat.js';
 import { prepare } from './engine.js';
@@ -171,7 +171,7 @@ export async function createAppServer({ demo = false, dataDir = resolve('data'),
       if (req.method !== 'GET') return json(res, 405, { error: 'Method not allowed' });
       const pathname = decodeURIComponent(u.pathname);
       const targetPath = resolve(distDir, '.' + (pathname === '/' ? '/index.html' : pathname));
-      if (!targetPath.startsWith(resolve(distDir) + '/')) return json(res, 403, { error: 'Forbidden' });
+      if (!targetPath.startsWith(resolve(distDir) + sep)) return json(res, 403, { error: 'Forbidden' });
       const content = await readFile(targetPath);
       res.writeHead(200, {
         'Content-Type': mimeTypes[extname(targetPath)] || 'application/octet-stream',
