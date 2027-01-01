@@ -26,7 +26,7 @@ npm test
 
 ## Project-Centric Relationship Workspace
 
-- **Pinned Personal workspace and campaign cards:** Start from an overview of your pinned `Personal` workspace plus any campaign or project cards (such as role searches, workshops, or collaborations). Create, edit, or delete campaign cards with custom in-app modals; the pinned `Personal` workspace stays protected.
+- **Pinned Personal workspace and campaign cards:** Start from an overview of your pinned `Personal` workspace plus any campaign or project cards (such as collaborators, mentors, founders, clients, or project partners). Create, edit, or delete campaign cards with custom in-app modals; the pinned `Personal` workspace stays protected.
 - **Three rows per project:** Opening any project card scopes the workspace to **Messages**, **Calls** and **Contacts** (with CSV import). Switch the grouping between **All**, **Company** and **Sector**, then search or filter by company and sector. On mobile, swipe horizontally between rows.
 - **Reply dossiers:** Open a dossier on any message to see who the person is, their organisation, the last contact, the last call and what was promised, before you answer. The same data is served at `GET /api/messages/:id/dossier`.
 - **Pulse summary:** Three cards show replies waiting, calls ahead and organisations involved for the active project.
@@ -52,7 +52,25 @@ Direct links work with `#<project-slug>/<row>` (for example `#personal/contacts`
 
 1. **Shared data and API:** Implement a trusted adapter against People Network’s local HTTP API (`/api/projects`, `/api/projects/:id/workspace`, `/api/messages`, `/api/messages/:id/dossier`, `/api/calls`, `/api/contacts`, and `/api/chat` with `X-Chat-Scope-Key`).
 2. **Shared providers and compute nodes:** Configure `PROVIDER_ORDER` and `NODES_CONFIG` for People Network’s own workers. The standalone Input Engine server uses `INPUT_ENGINE_BACKEND`.
-3. **Portable local files:** Keep your workspace data inside a synced folder alongside your Digital Brain Markdown notes so every tool reads the same source of truth without vendor lock-in.
+3. **Portable local files:** Keep your workspace data inside a synced folder alongside your shared local knowledge base so every tool reads the same source of truth without vendor lock-in.
+
+Telegram Agent is an optional standalone mobile control desk. Run it only if you want to check follow-ups or trigger notes from Telegram alongside or instead of Discord.
+
+## Configuration
+
+Run `npm run setup` or copy `.env.example` to `.env`. Every variable is optional in demo mode; with no provider configured, local rules answer immediately with zero API keys required.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `PORT` | `3000` | HTTP port for the local server and API. |
+| `PROVIDER_ORDER` | blank | Comma-separated failover order (for example `claude,codex,gemini,agy,openai,ollama`). |
+| `LLM_CLI`, `LLM_PROVIDER`, `LLM_API_KEY`, `LLM_MODEL` | blank | Single-provider override when not using `PROVIDER_ORDER`. |
+| `OPENAI_API_KEY`, `OPENAI_MODEL` | blank | OpenAI credentials and model override. |
+| `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | blank | Anthropic credentials and model override. |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | blank | Gemini API credentials and model override. |
+| `OLLAMA_MODEL`, `OLLAMA_URL` | `llama3.2`, `http://127.0.0.1:11434` | Local Ollama model and endpoint. |
+| `NODES_CONFIG` | blank | Optional path to `nodes.json` for Cloud and PC remote workers. |
+| `WORKER_TOKEN`, `WORKER_HOST`, `WORKER_PORT`, `WORKER_CONCURRENCY` | blank, `127.0.0.1`, `8787`, `1` | Remote worker authentication and server settings. |
 
 ## Providers and Failover
 
@@ -83,7 +101,7 @@ Start with the full system map: **[Digital Brain Architecture (brain.mohammed-km
 
 | Component | What it does in the system | Interactive Prototype | Open-Source Repo |
 |---|---|---|---|
-| **Digital Brain Architecture** | Core portable Markdown memory, routing, and dual-platform architecture | [brain.mohammed-km.in](https://brain.mohammed-km.in) | System architecture |
+| **Digital Brain Architecture** | Core portable knowledge memory, routing, and dual-platform architecture | [brain.mohammed-km.in](https://brain.mohammed-km.in) | System architecture |
 | **Input Engine** | Unified chat and routing composer with Auto, Fast/Think, Cloud/PC, and scoped threads | [input.mohammed-km.in](https://input.mohammed-km.in) | [mohd-km/input-engine](https://github.com/mohd-km/input-engine) |
 | **Multi-Node Agent Engine** | Routes work across local CLIs, API failover, and PC + cloud compute nodes | [engine.mohammed-km.in](https://engine.mohammed-km.in) | [mohd-km/agent-engine](https://github.com/mohd-km/agent-engine) |
 | **Personal Agent Memory Hub** | Daily one-page hub for tasks, 5-type inline approvals, and multi-agent job tracking | [hub.mohammed-km.in](https://hub.mohammed-km.in) | [mohd-km/memory-hub](https://github.com/mohd-km/memory-hub) |
@@ -91,7 +109,7 @@ Start with the full system map: **[Digital Brain Architecture (brain.mohammed-km
 | **Software Build Pipeline** | Staged Idea -> Spec -> Approve -> Build -> Verify cockpit for software projects | [builder.mohammed-km.in](https://builder.mohammed-km.in) | [mohd-km/build-pipeline](https://github.com/mohd-km/build-pipeline) |
 | **Personal Network and People Graph** **(this repo)** | Project-centric relationship workspace with pinned Personal + campaigns, three rows grouped by company or sector, reply dossiers, and scoped chats | [people.mohammed-km.in](https://people.mohammed-km.in) | [mohd-km/people-network](https://github.com/mohd-km/people-network) |
 | **Discord Agent** | Discord channel front door for project threads, notes, and alerts | [discord.mohammed-km.in](https://discord.mohammed-km.in) | [mohd-km/discord-agent](https://github.com/mohd-km/discord-agent) |
-| **Telegram Agent Control Desk** | Mobile chat front door with allowlist auth, inline Approve/Decline buttons, and briefings | [telegram.mohammed-km.in](https://telegram.mohammed-km.in) | [mohd-km/telegram-agent](https://github.com/mohd-km/telegram-agent) |
+| **Telegram Agent Control Desk** | Optional standalone mobile chat front door with allowlist auth, inline Approve/Decline buttons, and briefings | [telegram.mohammed-km.in](https://telegram.mohammed-km.in) | [mohd-km/telegram-agent](https://github.com/mohd-km/telegram-agent) |
 | **Call Agent (Voice Agent Bridge)** | Three-lane PSTN phone assistant with owner, guest, and outbound lanes plus unified contact memory | [call.mohammed-km.in](https://call.mohammed-km.in) | [mohd-km/voice-agent-bridge](https://github.com/mohd-km/voice-agent-bridge) |
 | **Live Voice Assistant** | Direct browser-to-ElevenLabs WebRTC orb with standing token pool prefetch, hardware AEC barge-in, and warm workers | [talk.mohammed-km.in](https://talk.mohammed-km.in) | [mohd-km/live-voice-assistant](https://github.com/mohd-km/live-voice-assistant) |
 
